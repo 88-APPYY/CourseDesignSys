@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/login-bg.css}">
+    <style>
+        /* 登录框容器 */
+        .login-wrapper {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .login-box {
+            width: 400px;
+            background: rgba(255, 255, 255, 0.95); /* 稍微增加透明度 */
+            backdrop-filter: blur(10px);
+            border-radius: 4px;
+            padding: 40px 35px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        /* 顶部装饰条 */
+        .login-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #4cc3ff;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .login-title {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+            font-size: 22px;
+            font-weight: 500;
+        }
+        
+        .login-subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #999;
+            margin-top: -20px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-input {
+            width: 100%;
+            height: 44px;
+            padding: 0 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.3s;
+            outline: none;
+            color: #333;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .form-input:focus {
+            border-color: #4cc3ff;
+            box-shadow: 0 0 0 2px rgba(76, 195, 255, 0.1);
+            background: #fff;
+        }
+
+        .form-input::placeholder {
+            color: #ccc;
+        }
+
+        .login-btn {
+            width: 100%;
+            height: 44px;
+            background: #4cc3ff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .login-btn:hover {
+            background: #2daae0;
+        }
+
+        .links {
+            display: flex;
+            justify-content: center; /* 居中，因为只剩一个链接 */
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        .links a {
+            color: #666;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .links a:hover {
+            color: #4cc3ff;
+        }
+
+        .error-msg {
+            background: #fef0f0;
+            color: #f56c6c;
+            font-size: 12px;
+            padding: 8px 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #fde2e2;
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态背景层 -->
+    
+    
+
+    <!-- 模拟头部 -->
+    <div class="mihoyo-header">
+        <div class="mihoyo-logo">
+            校园课程设计管理系统 <span>软件23003-Wangzhen&Lijunbo</span>
+        </div>
+    </div>
+
+    <div class="login-wrapper">
+        <div class="login-box">
+            <h2 class="login-title">管理系统登录</h2>
+            <p class="login-subtitle">IT SAVE THE WORLD</p>
+            
+            <form th:action="@{/admin/login}" method="post">
+                <div th:if="${error}" class="error-msg">
+                    <svg viewBox="0 0 1024 1024" width="14" height="14" fill="currentColor"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"/><path d="M464 336a48 48 0 1 0 96 0 48 48 0 1 0-96 0zm72 112h-48c-4.4 0-8 3.6-8 8v272c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V456c0-4.4-3.6-8-8-8z"/></svg>
+                    <span th:text="${error}">错误信息</span>
+                </div>
+                
+                <div class="form-group">
+                    <input type="text" class="form-input" id="username" name="username" placeholder="请输入管理员账号/用户名" required>
+                </div>
+                
+                <div class="form-group">
+                    <input type="password" class="form-input" id="password" name="password" placeholder="请输入密码" required>
+                </div>
+                
+                <button type="submit" class="login-btn">
+                    进入系统
+                </button>
+
+                <div class="links">
+                    <!-- 移除忘记密码，修改注册链接 -->
+                    <a th:href="@{/register}">注册账号</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="footer-copyright">
+        &copy; 2025 School Management System. All Rights Reserved.Powered by WangZhen and LiJunBo
+    </div>
+    
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

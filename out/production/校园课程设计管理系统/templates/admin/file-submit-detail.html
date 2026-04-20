@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件详情 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>📁 文件详情</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/file-submit/list}" class="btn btn-secondary">返回列表</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="form-container">
+            <div class="form-group">
+                <label>文件ID</label>
+                <input type="text" th:value="${fileSubmit.fileId}" readonly>
+            </div>
+            <div class="form-group">
+                <label>小组名称</label>
+                <input type="text" th:value="${fileSubmit.teamName ?: '-'}" readonly>
+            </div>
+            <div class="form-group">
+                <label>课题名称</label>
+                <input type="text" th:value="${fileSubmit.cdName ?: '-'}" readonly>
+            </div>
+            <div class="form-group">
+                <label>文件名</label>
+                <input type="text" th:value="${fileSubmit.fileName}" readonly>
+            </div>
+            <div class="form-group">
+                <label>文件大小</label>
+                <input type="text" th:value="${fileSubmit.fileSize != null ? (fileSubmit.fileSize + ' MB') : '-'}" readonly>
+            </div>
+            <div class="form-group">
+                <label>文件类型</label>
+                <input type="text" th:value="${fileSubmit.fileType ?: '-'}" readonly>
+            </div>
+            <div class="form-group">
+                <label>提交时间</label>
+                <input type="text" th:value="${#temporals.format(fileSubmit.submitTime, 'yyyy-MM-dd HH:mm')}" readonly>
+            </div>
+            <div class="form-group">
+                <label>审核状态</label>
+                <input type="text" 
+                       th:value="${fileSubmit.auditStatus == 0 ? '未审核' : (fileSubmit.auditStatus == 1 ? '审核通过' : '审核驳回')}" 
+                       readonly>
+            </div>
+            <div class="form-group" th:if="${fileSubmit.auditAdminName}">
+                <label>审核人</label>
+                <input type="text" th:value="${fileSubmit.auditAdminName}" readonly>
+            </div>
+            <div class="form-group" th:if="${fileSubmit.auditRemark}">
+                <label>审核意见</label>
+                <textarea readonly th:text="${fileSubmit.auditRemark}"></textarea>
+            </div>
+            <div class="form-group" th:if="${fileSubmit.auditTime}">
+                <label>审核时间</label>
+                <input type="text" th:value="${#temporals.format(fileSubmit.auditTime, 'yyyy-MM-dd HH:mm')}" readonly>
+            </div>
+            
+            <div class="form-actions">
+                <a th:href="@{/admin/file-submit/download(fileId=${fileSubmit.fileId})}" class="btn btn-primary">📥 下载文件</a>
+                <a th:href="@{/admin/file-submit/list}" class="btn btn-secondary">返回列表</a>
+            </div>
+            
+            <div th:if="${fileSubmit.auditStatus == 0}" class="form-actions" style="margin-top: 30px; border-top: 2px solid #e0e0e0; padding-top: 20px;">
+                <h3 style="margin-bottom: 15px;">审核操作</h3>
+                <form id="approveForm" style="display: inline;">
+                    <input type="hidden" name="fileId" th:value="${fileSubmit.fileId}">
+                    <div class="form-group">
+                        <label>审核意见（可选）</label>
+                        <textarea name="auditRemark" placeholder="请输入审核意见..."></textarea>
+                    </div>
+                    <button type="button" onclick="approveFile()" class="btn btn-primary">✓ 审核通过</button>
+                </form>
+                <form id="rejectForm" style="display: inline; margin-left: 10px;">
+                    <input type="hidden" name="fileId" th:value="${fileSubmit.fileId}">
+                    <div class="form-group">
+                        <label>驳回理由（可选）</label>
+                        <textarea name="auditRemark" placeholder="请输入驳回理由..."></textarea>
+                    </div>
+                    <button type="button" onclick="rejectFile()" class="btn btn-danger">✗ 审核驳回</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+        function approveFile() {
+            if (confirm('确定要通过该文件的审核吗？')) {
+                const form = document.getElementById('approveForm');
+                const formData = new FormData(form);
+                const data = new URLSearchParams(formData);
+                
+                fetch('/admin/file-submit/approve', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: data
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        alert(result.message || '审核通过');
+                        location.reload();
+                    } else {
+                        alert(result.message || '操作失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('操作失败：网络错误');
+                });
+            }
+        }
+        
+        function rejectFile() {
+            if (confirm('确定要驳回该文件吗？')) {
+                const form = document.getElementById('rejectForm');
+                const formData = new FormData(form);
+                const data = new URLSearchParams(formData);
+                
+                fetch('/admin/file-submit/reject', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: data
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        alert(result.message || '已驳回');
+                        location.reload();
+                    } else {
+                        alert(result.message || '操作失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('操作失败：网络错误');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
+
+

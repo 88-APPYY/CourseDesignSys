@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${team != null ? '编辑小组' : '创建小组'}">小组编辑</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1 th:text="${team != null ? ' 编辑小组' : ' 创建小组'}">小组编辑</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/team/list}" class="btn btn-secondary">返回列表</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="form-container">
+            <form id="teamForm" onsubmit="saveTeam(event)">
+                <input type="hidden" name="teamId" th:value="${team?.teamId}">
+                <div class="form-group">
+                    <label>小组名称 *</label>
+                    <input type="text" name="teamName" th:value="${team?.teamName}" placeholder="请输入小组名称" required>
+                    <small>如果不填写，将使用默认名称</small>
+                </div>
+                <div class="form-group">
+                    <label>组长学号 *</label>
+                    <input type="text" name="leaderStudentId" th:value="${team?.leaderStudentId}" placeholder="请输入组长学号" required>
+                    <small>创建小组时，组长会自动加入成员列表</small>
+                </div>
+                <div class="form-group">
+                    <label>最大成员数 *</label>
+                    <input type="number" name="maxMemberNum" th:value="${team?.maxMemberNum ?: 3}" min="1" max="10" required>
+                    <small>默认3人，建议不超过5人</small>
+                </div>
+                <div class="form-group" th:if="${team != null}">
+                    <label>当前成员数</label>
+                    <input type="number" name="currentMemberNum" th:value="${team?.currentMemberNum}" readonly>
+                    <small>当前成员数由系统自动维护</small>
+                </div>
+                <div class="form-group" th:if="${team != null}">
+                    <label>状态 *</label>
+                    <select name="status" required>
+                        <option value="1" th:selected="${team?.status == 1}">正常</option>
+                        <option value="0" th:selected="${team?.status == 0}">解散</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">💾 保存</button>
+                    <a th:href="@{/admin/team/list}" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function saveTeam(event) {
+            event.preventDefault();
+            const form = document.getElementById('teamForm');
+            const formData = new FormData(form);
+            const data = new URLSearchParams(formData);
+            
+            fetch('/admin/team/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('保存成功');
+                    window.location.href = '/admin/team/list';
+                } else {
+                    alert('保存失败：' + (result.message || '未知错误'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('保存失败：网络错误');
+            });
+        }
+    </script>
+</body>
+</html>
+
+

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${courseDesign != null ? '编辑课题' : '添加课题'}">课题编辑</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        /* 补全动画与自定义样式 */
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-up { animation: slideUp var(--transition-normal) forwards; }
+
+        .admin-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-lg);
+        }
+
+        .full-width { grid-column: span 2; }
+
+        /* 可视化组件：难度指示器 */
+        .difficulty-meter {
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        #difficultyBar {
+            height: 100%;
+            width: 33%;
+            background: var(--success-color);
+            transition: all var(--transition-normal);
+        }
+
+        /* 可视化组件：容量标签 */
+        .capacity-preview {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--gray-50);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            border: 1px dashed var(--gray-300);
+            margin-top: var(--spacing-sm);
+        }
+
+        /* 文本域优化 */
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* 预览卡片 (侧边小组件风格) */
+        .live-preview-box {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-lg);
+            margin-bottom: var(--spacing-xl);
+            box-shadow: var(--shadow-lg);
+        }
+
+        @media (max-width: 768px) {
+            .admin-form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-video-container"></div>
+<div class="bg-overlay"></div>
+
+<header class="header">
+    <div class="header-content">
+        <h1 th:text="${courseDesign != null ? '📚 编辑课题详情' : '🆕 发布新课题'}">课题管理</h1>
+        <div class="header-actions">
+            <a th:href="@{/admin/course-design/list}" class="btn btn-secondary">返回列表</a>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div class="live-preview-box slide-up">
+        <div style="font-size: 0.8rem; opacity: 0.8; margin-bottom: 5px;">实时预览</div>
+        <h2 id="previewName" style="margin:0; font-size: 1.4rem;" th:text="${courseDesign?.cdName ?: '课题名称'}">课题名称</h2>
+        <div id="previewBadge" class="badge badge-success" style="margin-top: 10px;">难度：中等</div>
+    </div>
+
+    <div class="glass-container slide-up" style="padding: var(--spacing-xl);">
+        <form id="courseDesignForm" onsubmit="saveCourseDesign(event)">
+            <input type="hidden" name="cdId" th:value="${courseDesign?.cdId}">
+            <input type="hidden" name="createAdminId" th:value="${currentAdminId}">
+
+            <div class="admin-form-grid">
+                <div class="form-group full-width">
+                    <label class="form-label">课题名称 *</label>
+                    <input type="text" name="cdName" id="cdNameInput" class="form-control"
+                           th:value="${courseDesign?.cdName}" required placeholder="请输入富有吸引力的课题标题">
+                </div>
+
+                <div class="form-group full-width">
+                    <label class="form-label">课题描述 / 详细背景</label>
+                    <textarea name="cdDescription" class="form-control"
+                              placeholder="详细描述课题的研究内容、技术栈要求等..."
+                              th:text="${courseDesign?.cdDescription}"></textarea>
+                </div>
+
+                <div class="form-group full-width">
+                    <label class="form-label">核心要求 / 成果产出</label>
+                    <input type="text" name="cdRequirement" class="form-control"
+                           th:value="${courseDesign?.cdRequirement}" placeholder="例如：需提交源码、论文及演示视频">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">难度等级评定 *</label>
+                    <select name="difficultyLevel" id="difficultySelector" class="form-control form-select" required onchange="updateDifficultyMeter()">
+                        <option value="1" th:selected="${courseDesign?.difficultyLevel == 1}">⭐ 简单 (侧重基础应用)</option>
+                        <option value="2" th:selected="${courseDesign?.difficultyLevel == 2}">⭐⭐ 中等 (具备一定逻辑复杂度)</option>
+                        <option value="3" th:selected="${courseDesign?.difficultyLevel == 3}">⭐⭐⭐ 困难 (涉及算法优化或架构设计)</option>
+                    </select>
+                    <div class="difficulty-meter">
+                        <div id="difficultyBar"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">团队容量上限 *</label>
+                    <input type="number" name="maxStudentNum" class="form-control"
+                           th:value="${courseDesign?.maxStudentNum ?: 5}" min="1" required>
+                    <div class="capacity-preview">
+                        <span style="font-size: 1.2rem;">👥</span>
+                        <span style="font-size: 0.85rem; color: var(--gray-600);">建议每个指导教师负责的课题总人数不超过 20 人</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">指定指导教师</label>
+                    <select name="guideTeacherId" class="form-control form-select">
+                        <option value="">-- 暂不分配 (后续由系统分配) --</option>
+                        <option th:each="teacher : ${teachers}"
+                                th:value="${teacher.teacherId}"
+                                th:text="${teacher.realName + ' (' + teacher.teacherId + ')'}"
+                                th:selected="${courseDesign?.guideTeacherId == teacher.teacherId}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">当前发布状态 *</label>
+                    <select name="status" class="form-control form-select" required>
+                        <option value="1" th:selected="${courseDesign?.status == 1}">🟢 开放选课 (学生可见)</option>
+                        <option value="2" th:selected="${courseDesign?.status == 2}">🟡 选课结束 (仅存档)</option>
+                        <option value="0" th:selected="${courseDesign?.status == 0}">🔴 禁用 (暂存草箱)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions" style="margin-top: var(--spacing-xl); justify-content: flex-end; display: flex; gap: var(--spacing-md);">
+                <a th:href="@{/admin/course-design/list}" class="btn btn-secondary">放弃更改</a>
+                <button type="submit" id="submitBtn" class="btn btn-primary" style="min-width: 150px;">保存课题档案</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    // 实时更新难度条和预览
+    function updateDifficultyMeter() {
+        const selector = document.getElementById('difficultySelector');
+        const bar = document.getElementById('difficultyBar');
+        const badge = document.getElementById('previewBadge');
+        const val = selector.value;
+
+        const configs = {
+            "1": { width: "33%", color: "var(--success-color)", text: "难度：简单" },
+            "2": { width: "66%", color: "var(--warning-color)", text: "难度：中等" },
+            "3": { width: "100%", color: "var(--danger-color)", text: "难度：困难" }
+        };
+
+        const config = configs[val];
+        bar.style.width = config.width;
+        bar.style.background = config.color;
+        badge.innerText = config.text;
+        badge.className = `badge ${val == '1' ? 'badge-success' : val == '2' ? 'badge-warning' : 'badge-danger'}`;
+    }
+
+    // 实时同步标题预览
+    document.getElementById('cdNameInput').addEventListener('input', function(e) {
+        document.getElementById('previewName').innerText = e.target.value || '课题名称';
+    });
+
+    // 初始化
+    window.onload = updateDifficultyMeter;
+
+    // 保存逻辑
+    async function saveCourseDesign(event) {
+        event.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        const form = document.getElementById('courseDesignForm');
+
+        btn.disabled = true;
+        btn.innerText = '提交中...';
+
+        const formData = new FormData(form);
+        const data = new URLSearchParams(formData);
+
+        try {
+            const response = await fetch('/admin/course-design/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                alert('🎉 课题发布成功');
+                window.location.href = '/admin/course-design/list';
+            } else {
+                alert('❌ 保存失败：' + result.message);
+                btn.disabled = false;
+                btn.innerText = '保存课题档案';
+            }
+        } catch (err) {
+            alert('网络异常');
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

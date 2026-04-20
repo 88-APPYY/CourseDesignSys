@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.school.mapper.TeacherMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.school.entity.Teacher">
+        <id column="teacher_id" property="teacherId"/>
+        <result column="real_name" property="realName"/>
+        <result column="gender" property="gender"/>
+        <result column="department" property="department"/>
+        <result column="title" property="title"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <!-- 根据工号查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM teacher WHERE teacher_id = #{teacherId}
+    </select>
+    
+    <!-- 查询所有 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM teacher ORDER BY create_time DESC
+    </select>
+    
+    <!-- 根据条件查询 -->
+    <select id="selectByCondition" resultMap="BaseResultMap">
+        SELECT * FROM teacher
+        <where>
+            <if test="teacherId != null and teacherId != ''">
+                AND teacher_id LIKE CONCAT('%', #{teacherId}, '%')
+            </if>
+            <if test="realName != null and realName != ''">
+                AND real_name LIKE CONCAT('%', #{realName}, '%')
+            </if>
+            <if test="department != null and department != ''">
+                AND department LIKE CONCAT('%', #{department}, '%')
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+    
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.example.school.entity.Teacher">
+        INSERT INTO teacher (teacher_id, real_name, gender, department, title, phone, email, status)
+        VALUES (#{teacherId}, #{realName}, #{gender}, #{department}, #{title}, #{phone}, #{email}, #{status})
+    </insert>
+    
+    <!-- 更新 -->
+    <update id="update" parameterType="com.example.school.entity.Teacher">
+        UPDATE teacher
+        <set>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="department != null">department = #{department},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE teacher_id = #{teacherId}
+    </update>
+    
+    <!-- 删除 -->
+    <delete id="deleteById">
+        DELETE FROM teacher WHERE teacher_id = #{teacherId}
+    </delete>
+    
+</mapper>
+

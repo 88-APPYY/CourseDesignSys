@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师注册 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        body {
+            background: #f8f9fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .register-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <div class="form-container">
+            <h1 style="text-align: center; margin-bottom: 30px; background: #f8f9fa;  ">教师注册</h1>
+            <form id="registerForm" onsubmit="registerTeacher(event)">
+                <div class="form-group">
+                    <label>工号 *</label>
+                    <input type="text" name="teacherId" required>
+                </div>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" name="realName" required>
+                </div>
+                <div class="form-group">
+                    <label>性别 *</label>
+                    <select name="gender" required>
+                        <option value="0">未知</option>
+                        <option value="1">男</option>
+                        <option value="2">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>院系 *</label>
+                    <input type="text" name="department" required>
+                </div>
+                <div class="form-group">
+                    <label>职称</label>
+                    <input type="text" name="title">
+                </div>
+                <div class="form-group">
+                    <label>电话</label>
+                    <input type="text" name="phone">
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" name="email">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">🚀 注册</button>
+                    <a th:href="@{/register}" class="btn btn-secondary">返回</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function registerTeacher(event) {
+            event.preventDefault();
+            const form = document.getElementById('registerForm');
+            const formData = new FormData(form);
+            const data = new URLSearchParams(formData);
+            
+            fetch('/register/teacher', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert(result.message || '注册成功！');
+                    window.location.href = '/admin/login';
+                } else {
+                    alert(result.message || '注册失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('注册失败：网络错误');
+            });
+        }
+    </script>
+</body>
+</html>
+
+

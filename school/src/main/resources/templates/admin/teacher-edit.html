@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${teacher != null ? '编辑教师' : '添加教师'}">教师编辑</title>
+    <!-- 引入公共样式 + 页面专属样式 -->
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        /* 页面专属样式优化 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 20px 0;
+            position: relative;
+        }
+
+        .bg-video-container, .bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .header {
+            max-width: 1200px;
+            margin: 0 auto 30px;
+            padding: 0 20px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .form-container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        /* 只读输入框样式 */
+        .form-group input[readonly] {
+            background-color: #f5f5f5;
+            cursor: not-allowed;
+            border-color: #eee;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #409eff;
+            box-shadow: 0 0 0 2px rgba(64,158,255,0.2);
+        }
+
+        /* 错误提示样式 */
+        .error-message {
+            color: #f56c6c;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        /* 全局提示框 */
+        .global-alert {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 20px;
+            border-radius: 4px;
+            color: #fff;
+            z-index: 9999;
+            display: none;
+            min-width: 300px;
+            text-align: center;
+        }
+
+        .alert-success {
+            background-color: #67c23a;
+        }
+
+        .alert-error {
+            background-color: #f56c6c;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background-color: #409eff;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background-color: #66b1ff;
+        }
+
+        .btn-primary:disabled {
+            background-color: #a0cfff;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: #909399;
+            color: #fff;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-secondary:hover {
+            background-color: #a6a9ad;
+        }
+
+        /* 加载状态 */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 768px) {
+            .form-container {
+                padding: 20px;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 背景容器（保留原有） -->
+<div class="bg-video-container"></div>
+<div class="bg-overlay"></div>
+
+<!-- 全局提示框 -->
+<div class="global-alert" id="globalAlert"></div>
+
+<!-- 头部 -->
+<div class="header">
+    <div class="header-content">
+        <h1 th:text="${teacher != null ? '编辑教师' : '添加教师'}">教师编辑</h1>
+        <div class="header-actions">
+            <a th:href="@{/admin/teacher/list}" class="btn btn-secondary">返回列表</a>
+        </div>
+    </div>
+</div>
+
+<!-- 表单容器 -->
+<div class="container">
+    <div class="form-container">
+        <form id="teacherForm" onsubmit="saveTeacher(event)">
+            <!-- 工号 -->
+            <div class="form-group">
+                <label>工号 *</label>
+                <input type="text"
+                       name="teacherId"
+                       th:value="${teacher?.teacherId}"
+                       th:readonly="${teacher != null}"
+                       required
+                       placeholder="请输入教师工号">
+                <div class="error-message" id="teacherIdError"></div>
+            </div>
+
+            <!-- 姓名 -->
+            <div class="form-group">
+                <label>姓名 *</label>
+                <input type="text"
+                       name="realName"
+                       th:value="${teacher?.realName}"
+                       required
+                       placeholder="请输入教师姓名">
+                <div class="error-message" id="realNameError"></div>
+            </div>
+
+            <!-- 性别 -->
+            <div class="form-group">
+                <label>性别 *</label>
+                <select name="gender" required>
+                    <option value="" disabled th:selected="${teacher == null or teacher.gender == null}">请选择性别</option>
+                    <option value="0" th:selected="${teacher?.gender == 0}">未知</option>
+                    <option value="1" th:selected="${teacher?.gender == 1}">男</option>
+                    <option value="2" th:selected="${teacher?.gender == 2}">女</option>
+                </select>
+                <div class="error-message" id="genderError"></div>
+            </div>
+
+            <!-- 院系 -->
+            <div class="form-group">
+                <label>院系 *</label>
+                <input type="text"
+                       name="department"
+                       th:value="${teacher?.department}"
+                       required
+                       placeholder="请输入所属院系">
+                <div class="error-message" id="departmentError"></div>
+            </div>
+
+            <!-- 职称 -->
+            <div class="form-group">
+                <label>职称</label>
+                <input type="text"
+                       name="title"
+                       th:value="${teacher?.title}"
+                       placeholder="请输入教师职称（选填）">
+            </div>
+
+            <!-- 电话 -->
+            <div class="form-group">
+                <label>电话</label>
+                <input type="tel"
+                       name="phone"
+                       th:value="${teacher?.phone}"
+                       placeholder="请输入手机号码（选填）">
+                <div class="error-message" id="phoneError"></div>
+            </div>
+
+            <!-- 邮箱 -->
+            <div class="form-group">
+                <label>邮箱</label>
+                <input type="email"
+                       name="email"
+                       th:value="${teacher?.email}"
+                       placeholder="请输入电子邮箱（选填）">
+                <div class="error-message" id="emailError"></div>
+            </div>
+
+            <!-- 状态 -->
+            <div class="form-group">
+                <label>状态 *</label>
+                <select name="status" required>
+                    <option value="" disabled th:selected="${teacher == null or teacher.status == null}">请选择状态</option>
+                    <option value="1" th:selected="${teacher?.status == 1}">正常</option>
+                    <option value="0" th:selected="${teacher?.status == 0}">注销</option>
+                </select>
+                <div class="error-message" id="statusError"></div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="saveBtn">
+                    <span id="btnText">保存</span>
+                    <span class="loading" id="loadingIcon" style="display: none;"></span>
+                </button>
+                <a th:href="@{/admin/teacher/list}" class="btn btn-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // 全局提示框显示函数
+    function showAlert(message, isSuccess = true) {
+        const alertEl = document.getElementById('globalAlert');
+        alertEl.textContent = message;
+        alertEl.className = 'global-alert ' + (isSuccess ? 'alert-success' : 'alert-error');
+        alertEl.style.display = 'block';
+
+        // 3秒后隐藏
+        setTimeout(() => {
+            alertEl.style.display = 'none';
+        }, 3000);
+    }
+
+    // 表单验证函数
+    function validateForm() {
+        let isValid = true;
+        const phone = document.querySelector('input[name="phone"]').value;
+        const email = document.querySelector('input[name="email"]').value;
+
+        // 清空所有错误提示
+        document.querySelectorAll('.error-message').forEach(el => {
+            el.textContent = '';
+            el.style.display = 'none';
+        });
+
+        // 手机号验证（选填但填了就要符合格式）
+        if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
+            document.getElementById('phoneError').textContent = '请输入有效的手机号码';
+            document.getElementById('phoneError').style.display = 'block';
+            isValid = false;
+        }
+
+        // 邮箱验证（选填但填了就要符合格式）
+        if (email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+            document.getElementById('emailError').textContent = '请输入有效的电子邮箱';
+            document.getElementById('emailError').style.display = 'block';
+            isValid = false;
+        }
+
+        // 必填项验证（HTML5原生验证增强）
+        const requiredFields = ['teacherId', 'realName', 'gender', 'department', 'status'];
+        requiredFields.forEach(field => {
+            const el = document.querySelector(`[name="${field}"]`);
+            if (!el.value.trim()) {
+                const errorEl = document.getElementById(`${field}Error`);
+                errorEl.textContent = `请填写${getFieldName(field)}`;
+                errorEl.style.display = 'block';
+                isValid = false;
+            }
+        });
+
+        return isValid;
+    }
+
+    // 获取字段中文名称
+    function getFieldName(field) {
+        const map = {
+            teacherId: '教师工号',
+            realName: '教师姓名',
+            gender: '性别',
+            department: '院系',
+            status: '状态'
+        };
+        return map[field] || field;
+    }
+
+    // 保存教师信息
+    function saveTeacher(event) {
+        event.preventDefault();
+
+        // 表单验证
+        if (!validateForm()) {
+            return;
+        }
+
+        const saveBtn = document.getElementById('saveBtn');
+        const btnText = document.getElementById('btnText');
+        const loadingIcon = document.getElementById('loadingIcon');
+
+        // 禁用按钮防止重复提交
+        saveBtn.disabled = true;
+        btnText.textContent = '保存中';
+        loadingIcon.style.display = 'inline-block';
+
+        const form = document.getElementById('teacherForm');
+        const formData = new FormData(form);
+        const data = new URLSearchParams(formData);
+
+        // 使用Thymeleaf动态URL（避免硬编码）
+        const saveUrl = /*[[@{/admin/teacher/save}]]*/ '';
+        const listUrl = /*[[@{/admin/teacher/list}]]*/ '';
+
+        fetch(saveUrl, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: data
+        })
+            .then(response => {
+                // 处理非JSON响应
+                if (!response.ok) {
+                    throw new Error(`HTTP错误，状态码：${response.status}`);
+                }
+                return response.json().catch(() => {
+                    throw new Error('服务器返回非JSON格式数据');
+                });
+            })
+            .then(result => {
+                if (result.success) {
+                    showAlert('保存成功');
+                    // 延迟跳转，让用户看到提示
+                    setTimeout(() => {
+                        window.location.href = listUrl;
+                    }, 1000);
+                } else {
+                    throw new Error(result.message || '保存失败');
+                }
+            })
+            .catch(error => {
+                showAlert(`保存失败：${error.message}`, false);
+                console.error('保存出错：', error);
+            })
+            .finally(() => {
+                // 恢复按钮状态
+                saveBtn.disabled = false;
+                btnText.textContent = '保存';
+                loadingIcon.style.display = 'none';
+            });
+    }
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', () => {
+        // 给必填项添加原生验证提示
+        document.querySelectorAll('[required]').forEach(el => {
+            el.addEventListener('invalid', (e) => {
+                e.preventDefault();
+                validateForm();
+            });
+        });
+    });
+</script>
+</body>
+</html>

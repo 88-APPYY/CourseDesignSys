@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生选题管理 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>学生选题管理</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/index}" class="btn btn-secondary">返回首页</a>
+                <a th:href="@{/admin/selection/edit}" class="btn btn-primary">添加选题</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="search-box">
+            <form th:action="@{/admin/selection/list}" method="get">
+                <input type="number" name="teamId" th:value="${teamId}" placeholder="小组ID">
+                <input type="number" name="cdId" th:value="${cdId}" placeholder="课题ID">
+                <select name="submitStatus">
+                    <option value="">全部状态</option>
+                    <option value="0" th:selected="${submitStatus == 0}">未提交</option>
+                    <option value="1" th:selected="${submitStatus == 1}">已提交</option>
+                    <option value="2" th:selected="${submitStatus == 2}">已审核</option>
+                </select>
+                <button type="submit" class="btn btn-primary">🔎 搜索</button>
+                <a th:href="@{/admin/selection/list}" class="btn btn-secondary"> 重置</a>
+            </form>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>记录ID</th>
+                        <th>小组ID</th>
+                        <th>小组名称</th>
+                        <th>课题名称</th>
+                        <th>提交状态</th>
+                        <th>成绩</th>
+                        <th>评语</th>
+                        <th>选题时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${#lists.isEmpty(selections)}">
+                        <td colspan="9" class="empty-state">
+                            <p>暂无选题记录</p>
+                        </td>
+                    </tr>
+                    <tr th:each="selection : ${selections}">
+                        <td th:text="${selection.selectionId}"></td>
+                        <td th:text="${selection.teamId}"></td>
+                        <td th:text="${selection.teamName ?: '-'}"></td>
+                        <td th:text="${selection.cdName}"></td>
+                        <td>
+                            <span th:if="${selection.submitStatus == 0}" class="badge badge-warning">未提交</span>
+                            <span th:if="${selection.submitStatus == 1}" class="badge badge-info">已提交</span>
+                            <span th:if="${selection.submitStatus == 2}" class="badge badge-success">已审核</span>
+                        </td>
+                        <td th:text="${selection.score}"></td>
+                        <td th:text="${#strings.abbreviate(selection.comment, 20)}"></td>
+                        <td th:text="${#temporals.format(selection.selectionTime, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td>
+                            <a th:href="@{/admin/selection/edit(selectionId=${selection.selectionId})}" class="btn btn-sm btn-primary">编辑</a>
+                            <button th:data-id="${selection.selectionId}" onclick="deleteSelection(this.dataset.id)" class="btn btn-sm btn-danger"> 删除</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <!-- 分页控件 -->
+            <div class="pagination-container" th:if="${pageInfo != null}">
+                <div class="pagination-info">
+                    显示第 <span th:text="${pageInfo.startRow}">1</span> 到 <span th:text="${pageInfo.endRow}">10</span> 条，
+                    共 <span th:text="${pageInfo.total}">100</span> 条
+                </div>
+                <div class="pagination-controls">
+                    <a th:if="${pageInfo.hasPreviousPage}" th:href="@{/admin/selection/list(pageNum=${pageInfo.prePage}, pageSize=${pageInfo.pageSize}, teamId=${teamId}, cdId=${cdId}, submitStatus=${submitStatus})}" class="btn btn-sm btn-secondary">上一页</a>
+                    <span th:unless="${pageInfo.hasPreviousPage}" class="btn btn-sm btn-secondary disabled">上一页</span>
+                    
+                    <span class="pagination-pages">
+                        第 <span th:text="${pageInfo.pageNum}">1</span> / <span th:text="${pageInfo.pages}">10</span> 页
+                    </span>
+                    
+                    <a th:if="${pageInfo.hasNextPage}" th:href="@{/admin/selection/list(pageNum=${pageInfo.nextPage}, pageSize=${pageInfo.pageSize}, teamId=${teamId}, cdId=${cdId}, submitStatus=${submitStatus})}" class="btn btn-sm btn-secondary">下一页</a>
+                    <span th:unless="${pageInfo.hasNextPage}" class="btn btn-sm btn-secondary disabled">下一页</span>
+                </div>
+                <div class="pagination-size">
+                    <select onchange="changePageSize(this.value)">
+                        <option value="10" th:selected="${pageInfo.pageSize == 10}">10 条/页</option>
+                        <option value="20" th:selected="${pageInfo.pageSize == 20}">20 条/页</option>
+                        <option value="50" th:selected="${pageInfo.pageSize == 50}">50 条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function changePageSize(size) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('pageSize', size);
+            url.searchParams.set('pageNum', 1);
+            window.location.href = url.toString();
+        }
+
+        function deleteSelection(selectionId) {
+            if (confirm('确定要删除该选题记录吗？')) {
+                fetch('/admin/selection/delete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'selectionId=' + encodeURIComponent(selectionId)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('删除成功');
+                        location.reload();
+                    } else {
+                        alert('删除失败：' + (data.message || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('删除失败：网络错误');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
+

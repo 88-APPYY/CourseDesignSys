@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>学生注册 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/login-bg.css}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+
+        body {
+            /* 背景由 login-bg.css 接管 */
+            min-height: 100vh;
+            padding: 20px 15px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 50px;
+        }
+
+        .register-container {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-container {
+            padding: 35px 40px;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 24px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e6f7ff;
+        }
+
+        .notice {
+            background: #f0f9ff;
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 4px solid #1890ff;
+        }
+
+        .notice p {
+            margin: 6px 0;
+            color: #2a5cad;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .notice p strong {
+            color: #1890ff;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group label::after {
+            content: "*";
+            color: #f5222d;
+            margin-left: 4px;
+        }
+
+        .form-group:not(.required) label::after {
+            content: "";
+            margin-left: 0;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #dcdfe6;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #606266;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            outline: none;
+            background: #fff;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #1890ff;
+            box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.1);
+        }
+
+        .form-actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            text-align: center;
+            display: inline-block;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #096dd9;
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:disabled {
+            background: #8cc5ff;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f5f7fa;
+            color: #606266;
+            border: 1px solid #dcdfe6;
+        }
+
+        .btn-secondary:hover {
+            background: #e8ebf0;
+            color: #34495e;
+            transform: translateY(-2px);
+        }
+
+        /* 提示消息样式 */
+        .message-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 14px;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .message-toast.show {
+            opacity: 1;
+            visibility: visible;
+            top: 30px;
+        }
+
+        .message-toast.success {
+            background: #52c41a;
+        }
+
+        .message-toast.error {
+            background: #f5222d;
+        }
+
+        @media (max-width: 576px) {
+            .form-container {
+                padding: 25px 20px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .form-actions {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .btn {
+                width: 100%;
+                padding: 12px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+
+
+<div class="register-container">
+    <div class="form-container glass-container">
+        <h1>学生注册</h1>
+        <div class="notice">
+            <p><strong>注册说明：</strong></p>
+            <p>• 请准确填写真实姓名和学号，以便系统核对</p>
+            <p>• 带星号 (*) 的为必填项</p>
+            <p>• 注册成功后，请联系管理员激活或分配账号权限</p>
+        </div>
+        <form id="registerForm" onsubmit="registerStudent(event)">
+            <div class="form-group required">
+                <label>学号</label>
+                <input type="text" name="studentId" id="studentId" required placeholder="请输入您的学号">
+            </div>
+            <div class="form-group required">
+                <label>姓名</label>
+                <input type="text" name="realName" id="realName" required placeholder="请输入您的真实姓名">
+            </div>
+            <div class="form-group required">
+                <label>性别</label>
+                <select name="gender" id="gender" required>
+                    <option value="">请选择性别</option>
+                    <option value="1">男</option>
+                    <option value="2">女</option>
+                </select>
+            </div>
+            <div class="form-group required">
+                <label>年级</label>
+                <input type="text" name="grade" id="grade" required placeholder="例如：2021级">
+            </div>
+            <div class="form-group required">
+                <label>专业</label>
+                <input type="text" name="major" id="major" required placeholder="例如：计算机科学与技术">
+            </div>
+            <div class="form-group required">
+                <label>班级</label>
+                <input type="text" name="className" id="className" required placeholder="例如：1班">
+            </div>
+            <div class="form-group">
+                <label>电话</label>
+                <input type="tel" name="phone" id="phone" placeholder="请输入11位手机号码">
+            </div>
+            <div class="form-group">
+                <label>邮箱</label>
+                <input type="email" name="email" id="email" placeholder="请输入您的常用邮箱">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submitBtn">立即注册</button>
+                <a th:href="@{/register}" class="btn btn-secondary">返回</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="message-toast" id="messageToast"></div>
+
+<script>
+    function showToast(message, isSuccess = true) {
+        const toast = document.getElementById('messageToast');
+        toast.textContent = message;
+        toast.className = 'message-toast ' + (isSuccess ? 'success' : 'error');
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+
+    function validateForm() {
+        const studentId = document.getElementById('studentId').value.trim();
+        const realName = document.getElementById('realName').value.trim();
+        const gender = document.getElementById('gender').value;
+        const grade = document.getElementById('grade').value.trim();
+        const major = document.getElementById('major').value.trim();
+        const className = document.getElementById('className').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
+
+        if (!studentId) { showToast('请输入学号', false); return false; }
+        if (!realName) { showToast('请输入真实姓名', false); return false; }
+        if (!gender) { showToast('请选择性别', false); return false; }
+        if (!grade) { showToast('请输入年级', false); return false; }
+        if (!major) { showToast('请输入专业', false); return false; }
+        if (!className) { showToast('请输入班级', false); return false; }
+
+        if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
+            showToast('请输入有效的11位手机号码', false);
+            return false;
+        }
+
+        if (email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+            showToast('请输入有效的邮箱地址', false);
+            return false;
+        }
+
+        return true;
+    }
+
+    function registerStudent(event) {
+        event.preventDefault();
+        if (!validateForm()) return;
+
+        const form = document.getElementById('registerForm');
+        const formData = new FormData(form);
+        const data = new URLSearchParams(formData);
+        const submitBtn = document.getElementById('submitBtn');
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '提交中...';
+
+        fetch('/register/student', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: data
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('HTTP状态码异常：' + response.status);
+            return response.json();
+        })
+        .then(result => {
+            if (result.success) {
+                showToast(result.message || '注册成功！');
+                setTimeout(() => {
+                    window.location.href = '/admin/login';
+                }, 1500);
+            } else {
+                showToast(result.message || '注册失败', false);
+                submitBtn.disabled = false;
+                submitBtn.textContent = '立即注册';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('注册失败：网络错误或服务器异常', false);
+            submitBtn.disabled = false;
+            submitBtn.textContent = '立即注册';
+        });
+    }
+</script>
+</body>
+</html>

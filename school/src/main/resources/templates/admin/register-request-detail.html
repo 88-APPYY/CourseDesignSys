@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>申请详情 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="bg-video-container"></div>
+    <div class="bg-overlay"></div>
+    <div class="header">
+        <div class="header-content">
+            <h1>管理员注册申请详情</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/register-request/list}" class="btn btn-secondary">返回列表</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="form-container">
+            <div class="form-group">
+                <label>申请ID</label>
+                <input type="text" th:value="${request.requestId}" readonly>
+            </div>
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" th:value="${request.username}" readonly>
+            </div>
+            <div class="form-group">
+                <label>真实姓名</label>
+                <input type="text" th:value="${request.realName}" readonly>
+            </div>
+            <div class="form-group">
+                <label>电话</label>
+                <input type="text" th:value="${request.phone ?: '-'}" readonly>
+            </div>
+            <div class="form-group">
+                <label>邮箱</label>
+                <input type="text" th:value="${request.email ?: '-'}" readonly>
+            </div>
+            <div class="form-group">
+                <label>申请理由</label>
+                <textarea readonly th:text="${request.reason}"></textarea>
+            </div>
+            <div class="form-group">
+                <label>状态</label>
+                <input type="text" 
+                       th:value="${request.status == 0 ? '待审核' : (request.status == 1 ? '已通过' : '已拒绝')}" 
+                       readonly>
+            </div>
+            <div class="form-group" th:if="${request.reviewAdminName}">
+                <label>审核人</label>
+                <input type="text" th:value="${request.reviewAdminName}" readonly>
+            </div>
+            <div class="form-group" th:if="${request.reviewComment}">
+                <label>审核意见</label>
+                <textarea readonly th:text="${request.reviewComment}"></textarea>
+            </div>
+            <div class="form-group" th:if="${request.reviewTime}">
+                <label>审核时间</label>
+                <input type="text" th:value="${#temporals.format(request.reviewTime, 'yyyy-MM-dd HH:mm')}" readonly>
+            </div>
+            <div class="form-group">
+                <label>申请时间</label>
+                <input type="text" th:value="${#temporals.format(request.requestTime, 'yyyy-MM-dd HH:mm')}" readonly>
+            </div>
+            
+            <div th:if="${request.status == 0}" class="form-actions">
+                <form id="approveForm" style="display: inline;">
+                    <input type="hidden" name="requestId" th:value="${request.requestId}">
+                    <div class="form-group">
+                        <label>审核意见（可选）</label>
+                        <textarea name="reviewComment" placeholder="请输入审核意见..."></textarea>
+                    </div>
+                    <button type="button" onclick="approveRequest()" class="btn btn-primary">✓ 通过申请</button>
+                </form>
+                <form id="rejectForm" style="display: inline; margin-left: 10px;">
+                    <input type="hidden" name="requestId" th:value="${request.requestId}">
+                    <div class="form-group">
+                        <label>拒绝理由（可选）</label>
+                        <textarea name="reviewComment" placeholder="请输入拒绝理由..."></textarea>
+                    </div>
+                    <button type="button" onclick="rejectRequest()" class="btn btn-danger">✗ 拒绝申请</button>
+                </form>
+            </div>
+            <div th:if="${request.status != 0}" class="form-actions">
+                <a th:href="@{/admin/register-request/list}" class="btn btn-secondary">返回列表</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        function approveRequest() {
+            if (confirm('确定要通过该申请吗？通过后将自动创建管理员账号。')) {
+                const form = document.getElementById('approveForm');
+                const formData = new FormData(form);
+                const data = new URLSearchParams(formData);
+                
+                fetch('/admin/register-request/approve', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: data
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        alert(result.message || '审核通过');
+                        location.reload();
+                    } else {
+                        alert(result.message || '操作失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('操作失败：网络错误');
+                });
+            }
+        }
+        
+        function rejectRequest() {
+            if (confirm('确定要拒绝该申请吗？')) {
+                const form = document.getElementById('rejectForm');
+                const formData = new FormData(form);
+                const data = new URLSearchParams(formData);
+                
+                fetch('/admin/register-request/reject', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: data
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        alert(result.message || '已拒绝申请');
+                        location.reload();
+                    } else {
+                        alert(result.message || '操作失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('操作失败：网络错误');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
+
+

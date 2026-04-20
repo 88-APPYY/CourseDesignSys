@@ -1,0 +1,71 @@
+/* login-bg.css - 登录页及注册页专用样式 (背景已移至 common.css) */
+
+body {
+    /* 移除 overflow: hidden 以允许注册页滚动 */
+    /* overflow: hidden; */ 
+}
+
+/* 背景样式已迁移至 common.css (body::before/after) */
+/* .bg-video-container, .bg-overlay, @keyframes gradientBG 已移除 */
+
+/* 顶部导航栏模拟 */
+.mihoyo-header {
+    position: fixed; /* 改为 fixed */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    padding: 0 40px;
+    background: rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(5px);
+}
+
+.mihoyo-logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #fff;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mihoyo-logo span {
+    color: #4cc3ff;
+}
+
+/* 底部版权 */
+.footer-copyright {
+    position: fixed;
+    bottom: 20px;
+    width: 100%;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+    z-index: 10;
+    pointer-events: none; /* 防止遮挡点击 */
+}
+
+/* 通用玻璃拟态容器样式 */
+.glass-container {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 40px;
+}
+
+/* 注册页面容器适配 */
+.register-wrapper {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 80px 20px 60px; /* 上留出 header 空间，下留出 footer 空间 */
+}

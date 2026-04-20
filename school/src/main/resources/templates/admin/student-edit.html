@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${student != null ? '编辑学生' : '添加学生'}">学生编辑</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* 模拟视频背景占位 */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        /* 背景视频容器优化 */
+        .bg-video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: hidden;
+        }
+
+        .bg-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            z-index: -1;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            margin: 20px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .header {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        /* 网格布局 */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .form-container { padding: 20px; }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        @media (max-width: 640px) {
+            .form-group.full-width { grid-column: span 1; }
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        input, select {
+            padding: 10px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            ring: 2px rgba(79, 70, 229, 0.2);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        input:readonly {
+            background-color: #f3f4f6;
+            cursor: not-allowed;
+        }
+
+        /* 按钮样式 */
+        .form-actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-size: 0.95rem;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: #fff;
+            color: var(--text-main);
+            border: 1px solid #d1d5db;
+        }
+
+        .btn-secondary:hover {
+            background-color: #f9fafb;
+        }
+
+        /* 加载状态 */
+        .btn-loading {
+            opacity: 0.7;
+            pointer-events: none;
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+<div class="bg-video-container">
+</div>
+<div class="bg-overlay"></div>
+
+<div class="container">
+    <div class="form-container">
+        <div class="header">
+            <h1 th:text="${student != null ? '编辑学生档案' : '录入新学生'}">学生管理</h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 8px;">请填写学生的基础信息及学籍状态</p>
+        </div>
+
+        <form id="studentForm" onsubmit="saveStudent(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>学号 <span style="color: #ef4444">*</span></label>
+                    <input type="text" name="studentId" th:value="${student?.studentId}"
+                           th:readonly="${student != null}" placeholder="例如：20230101" required>
+                </div>
+
+                <div class="form-group">
+                    <label>姓名 <span style="color: #ef4444">*</span></label>
+                    <input type="text" name="realName" th:value="${student?.realName}" placeholder="请输入真实姓名" required>
+                </div>
+
+                <div class="form-group">
+                    <label>性别 *</label>
+                    <select name="gender" required>
+                        <option value="0" th:selected="${student?.gender == 0}">未知</option>
+                        <option value="1" th:selected="${student?.gender == 1}">男</option>
+                        <option value="2" th:selected="${student?.gender == 2}">女</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>年级 *</label>
+                    <input type="text" name="grade" th:value="${student?.grade}" placeholder="2023级" required>
+                </div>
+
+                <div class="form-group">
+                    <label>专业 *</label>
+                    <input type="text" name="major" th:value="${student?.major}" placeholder="计算机科学与技术" required>
+                </div>
+
+                <div class="form-group">
+                    <label>班级 *</label>
+                    <input type="text" name="className" th:value="${student?.className}" placeholder="1班" required>
+                </div>
+
+                <div class="form-group">
+                    <label>联系电话</label>
+                    <input type="tel" name="phone" th:value="${student?.phone}" placeholder="138xxxxxxxx">
+                </div>
+
+                <div class="form-group">
+                    <label>电子邮箱</label>
+                    <input type="email" name="email" th:value="${student?.email}" placeholder="example@edu.com">
+                </div>
+
+                <div class="form-group full-width">
+                    <label>账号状态 *</label>
+                    <select name="status" required>
+                        <option value="1" th:selected="${student?.status == 1}">✅ 正常活动</option>
+                        <option value="0" th:selected="${student?.status == 0}">🚫 已注销</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a th:href="@{/admin/student/list}" class="btn btn-secondary">取消并返回</a>
+                <button type="submit" id="submitBtn" class="btn btn-primary">确认保存信息</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    async function saveStudent(event) {
+        event.preventDefault();
+
+        const btn = document.getElementById('submitBtn');
+        const form = document.getElementById('studentForm');
+
+        // 基础校验
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        // 防止重复提交
+        btn.classList.add('btn-loading');
+        btn.innerText = '正在保存...';
+
+        const formData = new FormData(form);
+        const data = new URLSearchParams(formData);
+
+        try {
+            const response = await fetch('/admin/student/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // 可以替换为更漂亮的 SweetAlert2 弹窗
+                alert('✨ 保存成功！');
+                window.location.href = '/admin/student/list';
+            } else {
+                alert('❌ 保存失败：' + (result.message || '服务器内部错误'));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('网络连接失败，请稍后重试');
+        } finally {
+            btn.classList.remove('btn-loading');
+            btn.innerText = '确认保存信息';
+        }
+    }
+</script>
+</body>
+</html>

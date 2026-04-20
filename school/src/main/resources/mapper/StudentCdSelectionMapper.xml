@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.school.mapper.StudentCdSelectionMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.school.entity.StudentCdSelection">
+        <id column="selection_id" property="selectionId"/>
+        <result column="student_id" property="studentId"/>
+        <result column="team_id" property="teamId"/>
+        <result column="cd_id" property="cdId"/>
+        <result column="submit_status" property="submitStatus"/>
+        <result column="score" property="score"/>
+        <result column="comment" property="comment"/>
+        <result column="update_admin_id" property="updateAdminId"/>
+        <result column="selection_time" property="selectionTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="cd_name" property="cdName"/>
+        <result column="update_admin_name" property="updateAdminName"/>
+        <result column="team_name" property="teamName"/>
+    </resultMap>
+    
+    <!-- 通用查询字段和关联 -->
+    <sql id="Base_Column_List">
+        s.selection_id, s.student_id, s.cd_id, s.submit_status, s.score, s.comment, 
+        s.update_admin_id, s.selection_time, s.update_time,
+        cd.cd_name,
+        a.real_name AS update_admin_name,
+        t.team_id, t.team_name
+    </sql>
+    
+    <sql id="Base_Joins">
+        LEFT JOIN course_design cd ON s.cd_id = cd.cd_id
+        LEFT JOIN sys_admin a ON s.update_admin_id = a.id
+        LEFT JOIN team t ON s.student_id = t.leader_student_id
+    </sql>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM student_cd_selection s
+        <include refid="Base_Joins"/>
+        WHERE s.selection_id = #{selectionId}
+    </select>
+
+    <!-- 查询所有 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM student_cd_selection s
+        <include refid="Base_Joins"/>
+        ORDER BY s.selection_time DESC
+    </select>
+    
+    <!-- 根据小组ID查询 (通过关联Team表查询) -->
+    <select id="selectByTeamId" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM student_cd_selection s
+        <include refid="Base_Joins"/>
+        WHERE t.team_id = #{teamId}
+        ORDER BY s.selection_time DESC
+    </select>
+
+    <!-- 根据课题ID查询 -->
+    <select id="selectByCdId" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM student_cd_selection s
+        <include refid="Base_Joins"/>
+        WHERE s.cd_id = #{cdId}
+        ORDER BY s.selection_time DESC
+    </select>
+
+    <!-- 根据条件查询 -->
+    <select id="selectByCondition" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM student_cd_selection s
+        <include refid="Base_Joins"/>
+        <where>
+            <if test="teamId != null">
+                AND t.team_id = #{teamId}
+            </if>
+            <if test="cdId != null">
+                AND s.cd_id = #{cdId}
+            </if>
+            <if test="submitStatus != null">
+                AND s.submit_status = #{submitStatus}
+            </if>
+        </where>
+        ORDER BY s.selection_time DESC
+    </select>
+    
+    <!-- 插入 (注意：这里存入的是studentId即组长ID) -->
+    <insert id="insert" parameterType="com.example.school.entity.StudentCdSelection" useGeneratedKeys="true" keyProperty="selectionId">
+        INSERT INTO student_cd_selection (student_id, cd_id, submit_status, score, comment, update_admin_id)
+        VALUES (#{studentId}, #{cdId}, #{submitStatus}, #{score}, #{comment}, #{updateAdminId})
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update" parameterType="com.example.school.entity.StudentCdSelection">
+        UPDATE student_cd_selection
+        <set>
+            <if test="studentId != null">student_id = #{studentId},</if>
+            <if test="submitStatus != null">submit_status = #{submitStatus},</if>
+            <if test="score != null">score = #{score},</if>
+            <if test="comment != null">comment = #{comment},</if>
+            <if test="updateAdminId != null">update_admin_id = #{updateAdminId},</if>
+        </set>
+        WHERE selection_id = #{selectionId}
+    </update>
+    
+    <!-- 删除 -->
+    <delete id="deleteById">
+        DELETE FROM student_cd_selection WHERE selection_id = #{selectionId}
+    </delete>
+    
+    <!-- 统计某个课题的已选小组数 -->
+    <select id="countByCdId" resultType="int">
+        SELECT COUNT(*) FROM student_cd_selection WHERE cd_id = #{cdId}
+    </select>
+    
+</mapper>

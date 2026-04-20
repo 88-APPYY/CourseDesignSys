@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${teacher != null ? '编辑教师' : '添加教师'}">教师编辑</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1 th:text="${teacher != null ? '编辑教师' : '添加教师'}">教师编辑</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/teacher/list}" class="btn btn-secondary">返回列表</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="form-container">
+            <form id="teacherForm" onsubmit="saveTeacher(event)">
+                <div class="form-group">
+                    <label>工号 *</label>
+                    <input type="text" name="teacherId" th:value="${teacher?.teacherId}" 
+                           th:readonly="${teacher != null}" required>
+                </div>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" name="realName" th:value="${teacher?.realName}" required>
+                </div>
+                <div class="form-group">
+                    <label>性别 *</label>
+                    <select name="gender" required>
+                        <option value="0" th:selected="${teacher?.gender == 0}">未知</option>
+                        <option value="1" th:selected="${teacher?.gender == 1}">男</option>
+                        <option value="2" th:selected="${teacher?.gender == 2}">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>院系 *</label>
+                    <input type="text" name="department" th:value="${teacher?.department}" required>
+                </div>
+                <div class="form-group">
+                    <label>职称</label>
+                    <input type="text" name="title" th:value="${teacher?.title}">
+                </div>
+                <div class="form-group">
+                    <label>电话</label>
+                    <input type="text" name="phone" th:value="${teacher?.phone}">
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" name="email" th:value="${teacher?.email}">
+                </div>
+                <div class="form-group">
+                    <label>状态 *</label>
+                    <select name="status" required>
+                        <option value="1" th:selected="${teacher?.status == 1}">正常</option>
+                        <option value="0" th:selected="${teacher?.status == 0}">注销</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <a th:href="@{/admin/teacher/list}" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function saveTeacher(event) {
+            event.preventDefault();
+            const form = document.getElementById('teacherForm');
+            const formData = new FormData(form);
+            const data = new URLSearchParams(formData);
+            
+            fetch('/admin/teacher/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('保存成功');
+                    window.location.href = '/admin/teacher/list';
+                } else {
+                    alert('保存失败：' + (result.message || '未知错误'));
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+

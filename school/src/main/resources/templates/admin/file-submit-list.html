@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件提交管理 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="bg-video-container"></div>
+    <div class="bg-overlay"></div>
+    <div class="header">
+        <div class="header-content">
+            <h1>文件提交管理</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/index}" class="btn btn-secondary"> 返回首页</a>
+                <a th:href="@{/admin/file-submit/upload}" class="btn btn-primary"> 上传文件</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="search-box">
+            <form th:action="@{/admin/file-submit/list}" method="get">
+                <input type="number" name="teamId" th:value="${teamId}" placeholder=" 小组ID">
+                <input type="number" name="cdId" th:value="${cdId}" placeholder=" 课题ID">
+                <select name="auditStatus">
+                    <option value="">全部状态</option>
+                    <option value="0" th:selected="${auditStatus == 0}">未审核</option>
+                    <option value="1" th:selected="${auditStatus == 1}">审核通过</option>
+                    <option value="2" th:selected="${auditStatus == 2}">审核驳回</option>
+                </select>
+                <button type="submit" class="btn btn-primary">🔎 搜索</button>
+                <a th:href="@{/admin/file-submit/list}" class="btn btn-secondary"> 重置</a>
+            </form>
+        </div>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>文件ID</th>
+                        <th>小组名称</th>
+                        <th>课题名称</th>
+                        <th>文件名</th>
+                        <th>文件大小</th>
+                        <th>文件类型</th>
+                        <th>提交时间</th>
+                        <th>审核状态</th>
+                        <th>审核人</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:if="${#lists.isEmpty(files)}">
+                        <td colspan="10" class="empty-state">
+                            <p>暂无文件提交记录</p>
+                        </td>
+                    </tr>
+                    <tr th:each="file : ${files}">
+                        <td th:text="${file.fileId}"></td>
+                        <td th:text="${file.teamName ?: '-'}"></td>
+                        <td th:text="${file.cdName ?: '-'}"></td>
+                        <td th:text="${file.fileName}"></td>
+                        <td th:text="${file.fileSize != null ? (file.fileSize + ' MB') : '-'}"></td>
+                        <td th:text="${file.fileType ?: '-'}"></td>
+                        <td th:text="${#temporals.format(file.submitTime, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td>
+                            <span th:if="${file.auditStatus == 0}" class="badge badge-warning">⏳ 未审核</span>
+                            <span th:if="${file.auditStatus == 1}" class="badge badge-success">✓ 审核通过</span>
+                            <span th:if="${file.auditStatus == 2}" class="badge badge-danger">✗ 审核驳回</span>
+                        </td>
+                        <td th:text="${file.auditAdminName ?: '-'}"></td>
+                        <td>
+                            <a th:href="@{/admin/file-submit/detail(fileId=${file.fileId})}" class="btn btn-sm btn-primary">查看详情</a>
+                            <a th:href="@{/admin/file-submit/download(fileId=${file.fileId})}" class="btn btn-sm btn-info">📥 下载</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <!-- 分页控件 -->
+            <div class="pagination-container" th:if="${pageInfo != null}">
+                <div class="pagination-info">
+                    显示第 <span th:text="${pageInfo.startRow}">1</span> 到 <span th:text="${pageInfo.endRow}">10</span> 条，
+                    共 <span th:text="${pageInfo.total}">100</span> 条
+                </div>
+                <div class="pagination-controls">
+                    <a th:if="${pageInfo.hasPreviousPage}" th:href="@{/admin/file-submit/list(pageNum=${pageInfo.prePage}, pageSize=${pageInfo.pageSize}, teamId=${teamId}, cdId=${cdId}, auditStatus=${auditStatus})}" class="btn btn-sm btn-secondary">上一页</a>
+                    <span th:unless="${pageInfo.hasPreviousPage}" class="btn btn-sm btn-secondary disabled">上一页</span>
+                    
+                    <span class="pagination-pages">
+                        第 <span th:text="${pageInfo.pageNum}">1</span> / <span th:text="${pageInfo.pages}">10</span> 页
+                    </span>
+                    
+                    <a th:if="${pageInfo.hasNextPage}" th:href="@{/admin/file-submit/list(pageNum=${pageInfo.nextPage}, pageSize=${pageInfo.pageSize}, teamId=${teamId}, cdId=${cdId}, auditStatus=${auditStatus})}" class="btn btn-sm btn-secondary">下一页</a>
+                    <span th:unless="${pageInfo.hasNextPage}" class="btn btn-sm btn-secondary disabled">下一页</span>
+                </div>
+                <div class="pagination-size">
+                    <select onchange="changePageSize(this.value)">
+                        <option value="10" th:selected="${pageInfo.pageSize == 10}">10 条/页</option>
+                        <option value="20" th:selected="${pageInfo.pageSize == 20}">20 条/页</option>
+                        <option value="50" th:selected="${pageInfo.pageSize == 50}">50 条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function changePageSize(size) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('pageSize', size);
+            url.searchParams.set('pageNum', 1);
+            window.location.href = url.toString();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生管理 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        .page-header {
+            background: var(--bg-primary);
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            margin-bottom: var(--spacing-xl);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .page-title {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .page-title h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        /* 移除图标样式 */
+
+        .page-description {
+            color: var(--gray-600);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .stat-item {
+            background: var(--bg-primary);
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all var(--transition-fast);
+        }
+
+        @media (max-width: 768px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+                gap: var(--spacing-md);
+            }
+
+            .stat-item {
+                padding: var(--spacing-lg);
+            }
+
+            .stat-number {
+                font-size: 2rem;
+            }
+        }
+
+        .stat-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary-color);
+        }
+
+        .stat-item.stat-primary::before {
+            background: var(--primary-color);
+        }
+
+        .stat-item.stat-primary .stat-number {
+            color: var(--primary-color);
+        }
+
+        .stat-item.stat-success::before {
+            background: var(--success-color);
+        }
+
+        .stat-item.stat-success .stat-number {
+            color: var(--success-color);
+        }
+
+        .stat-item.stat-warning::before {
+            background: var(--warning-color);
+        }
+
+        .stat-item.stat-warning .stat-number {
+            color: var(--warning-color);
+        }
+
+        .stat-item:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: var(--spacing-sm);
+            display: block;
+        }
+
+        .stat-label {
+            color: var(--gray-600);
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        .stat-detail {
+            color: var(--gray-500);
+            font-size: 0.75rem;
+            margin-top: var(--spacing-xs);
+        }
+
+        /* 优化表格标题样式，解决样式冲突 */
+        .data-table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-md);
+            padding: 0 var(--spacing-md);
+        }
+
+        .data-table-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: var(--spacing-sm);
+            align-items: center;
+        }
+
+        .gender-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            padding: 0.25rem 0.5rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .gender-male {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+        }
+
+        .gender-female {
+            background: rgba(236, 72, 153, 0.1);
+            color: #ec4899;
+        }
+
+        .gender-unknown {
+            background: var(--gray-100);
+            color: var(--gray-500);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        /* 移除图标按钮样式 */
+
+        .search-results {
+            background: var(--bg-primary);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+            border: 1px solid var(--gray-200);
+            font-size: 0.875rem;
+            color: var(--gray-600);
+        }
+
+        .export-btn {
+            position: relative;
+        }
+
+        .export-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--bg-primary);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            padding: var(--spacing-sm);
+            min-width: 120px;
+            z-index: 100;
+            display: none;
+            margin-top: 4px; /* 增加小间距，避免紧贴按钮 */
+        }
+
+        .export-menu.show {
+            display: block;
+        }
+
+        .export-menu a {
+            display: block;
+            padding: var(--spacing-sm);
+            color: var(--gray-700);
+            text-decoration: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            transition: background var(--transition-fast);
+        }
+
+        .export-menu a:hover {
+            background: var(--gray-50);
+        }
+
+        /* ########### 优化1：搜索框布局 ########### */
+        .search-box {
+            background: var(--bg-primary);
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .search-box form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-md);
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .search-box input {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            flex: 1;
+            min-width: 180px; /* 移动端最小宽度，避免过窄 */
+            transition: border-color var(--transition-fast);
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(var(--primary-color-rgb), 0.1);
+        }
+
+        .search-box .btn {
+            white-space: nowrap; /* 按钮文字不换行 */
+            padding: 0.5rem 1rem;
+        }
+
+        /* ########### 优化2：表格容器布局 ########### */
+        .table-container {
+            background: var(--bg-primary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden; /* 裁剪内部溢出内容 */
+            margin-bottom: var(--spacing-xl);
+        }
+
+        /* 表格横向滚动适配（移动端关键优化） */
+        .table-scroll-wrapper {
+            overflow-x: auto; /* 横向溢出时显示滚动条 */
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: var(--spacing-md); /* 增加内边距，内容更舒展 */
+            text-align: left;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .data-table th {
+            background: var(--gray-50);
+            font-weight: 600;
+            color: var(--gray-800);
+            white-space: nowrap; /* 表头文字不换行 */
+        }
+
+        .data-table tr:hover {
+            background: var(--gray-50); /* 行悬浮效果，提升可读性 */
+        }
+
+        /* 空状态优化 */
+        .empty-state {
+            padding: var(--spacing-xxl);
+            text-align: center;
+            color: var(--gray-500);
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        /* ########### 优化3：分页控件布局 ########### */
+        .pagination-container {
+            display: flex;
+            flex-wrap: wrap; /* 移动端自动换行 */
+            gap: var(--spacing-md);
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--spacing-md);
+            border-top: 1px solid var(--gray-200); /* 上边框分隔表格 */
+            background: var(--gray-50);
+        }
+
+        .pagination-info {
+            font-size: 0.875rem;
+            color: var(--gray-600);
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: var(--spacing-sm);
+            align-items: center;
+            flex: 1;
+            justify-content: center;
+            min-width: 200px;
+        }
+
+        .pagination-size {
+            flex: 1;
+            text-align: right;
+            min-width: 150px;
+        }
+
+        .pagination-size select {
+            padding: 0.25rem 0.5rem;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+        }
+
+        /* ########### 优化4：移动端响应式适配 ########### */
+        @media (max-width: 768px) {
+            /* 搜索框移动端适配 */
+            .search-box form {
+                flex-direction: column; /* 移动端垂直排列 */
+                align-items: stretch;
+            }
+
+            .search-box input {
+                min-width: unset;
+                width: 100%;
+            }
+
+            /* 分页控件移动端适配 */
+            .pagination-container {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: var(--spacing-md);
+            }
+
+            .pagination-info,
+            .pagination-controls,
+            .pagination-size {
+                text-align: left;
+                min-width: unset;
+                width: 100%;
+            }
+
+            /* 表格字体缩小，提升适配性 */
+            .data-table {
+                font-size: 0.8rem;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: var(--spacing-sm);
+            }
+
+            /* 操作按钮移动端适配 */
+            .action-buttons {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-video-container"></div>
+<div class="bg-overlay"></div>
+<div class="page-transition">
+    <div class="header">
+        <div class="header-content">
+            <h1>学生管理</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/index}" class="btn btn-secondary">返回首页</a>
+                <a th:href="@{/admin/student/edit}" class="btn btn-primary">添加学生</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 页面头部信息 -->
+        <div class="page-header">
+            <div class="page-title">
+                <h1>学生信息管理</h1>
+            </div>
+            <p class="page-description">管理所有学生的基本信息，包括个人资料、联系方式和学籍状态</p>
+
+            <div class="stats-row">
+                <div class="stat-item stat-primary">
+                    <div class="stat-number" th:text="${stats.studentCount}">0</div>
+                    <div class="stat-label">注册学生</div>
+                    <div class="stat-detail">总数量</div>
+                </div>
+                <div class="stat-item stat-success">
+                    <div class="stat-number" th:text="${stats.activeStudentCount}">0</div>
+                    <div class="stat-label">正常状态</div>
+                    <div class="stat-detail">活跃学生</div>
+                </div>
+                <div class="stat-item stat-warning">
+                    <div class="stat-number" th:text="${(stats.studentCount - stats.activeStudentCount)}">0</div>
+                    <div class="stat-label">注销状态</div>
+                    <div class="stat-detail">已注销</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <form th:action="@{/admin/student/list}" method="get">
+                <input type="text" name="studentId" th:value="${studentId}" placeholder="输入学号搜索">
+                <input type="text" name="realName" th:value="${realName}" placeholder="输入姓名搜索">
+                <input type="text" name="major" th:value="${major}" placeholder="输入专业搜索">
+                <button type="submit" class="btn btn-primary">搜索</button>
+                <a th:href="@{/admin/student/list}" class="btn btn-secondary">重置</a>
+            </form>
+        </div>
+
+        <!-- 搜索结果提示 -->
+        <div th:if="${not #strings.isEmpty(studentId) or not #strings.isEmpty(realName) or not #strings.isEmpty(major)}" class="search-results">
+            <span>搜索结果: 找到 </span>
+            <strong th:text="${#lists.size(students)}">0</strong>
+            <span> 条记录</span>
+            <span th:if="${not #strings.isEmpty(studentId)}"> | 学号: <strong th:text="${studentId}"></strong></span>
+            <span th:if="${not #strings.isEmpty(realName)}"> | 姓名: <strong th:text="${realName}"></strong></span>
+            <span th:if="${not #strings.isEmpty(major)}"> | 专业: <strong th:text="${major}"></strong></span>
+        </div>
+
+        <!-- 数据表格 -->
+        <div class="table-container">
+            <!-- 优化：修改类名解决样式冲突 -->
+            <div class="data-table-header">
+                <h3 class="data-table-title">学生列表</h3>
+                <div class="table-actions">
+                    <div class="export-btn">
+                        <button class="btn btn-sm btn-secondary" onclick="toggleExportMenu()"> -- </button>
+<!--                        暂时不做此功能-->
+                        <div class="export-menu" id="exportMenu">
+                            <!-- 修复：阻止a标签默认跳转 -->
+                            <a href="#" onclick="exportData('excel'); return false;">Excel格式</a>
+                            <a href="#" onclick="exportData('csv'); return false;">CSV格式</a>
+                            <a href="#" onclick="exportData('pdf'); return false;">PDF格式</a>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-info" onclick="refreshData()" data-tooltip="刷新数据">刷新</button>
+                </div>
+            </div>
+
+            <!-- 优化：添加表格滚动容器 -->
+            <div class="table-scroll-wrapper">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th data-sortable="true">学号</th>
+                        <th data-sortable="true">姓名</th>
+                        <th data-sortable="false">性别</th>
+                        <th data-sortable="true">年级</th>
+                        <th data-sortable="true">专业</th>
+                        <th data-sortable="true">班级</th>
+                        <th data-sortable="false">联系方式</th>
+                        <th data-sortable="false">邮箱</th>
+                        <th data-sortable="true">状态</th>
+                        <th data-sortable="false">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(students)}">
+                        <td colspan="10" class="empty-state">
+                            <p>暂无学生数据</p>
+                        </td>
+                    </tr>
+                    <tr th:each="student, iterStat : ${students}">
+                        <td>
+                            <strong th:text="${student.studentId}"></strong>
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span th:text="${student.realName}"></span>
+                            </div>
+                        </td>
+                        <td>
+                            <span th:if="${student.gender == 1}" class="gender-badge gender-male">男</span>
+                            <span th:if="${student.gender == 2}" class="gender-badge gender-female">女</span>
+                            <span th:if="${student.gender == 0}" class="gender-badge gender-unknown">未知</span>
+                        </td>
+                        <td th:text="${student.grade}"></td>
+                        <td>
+                            <span class="badge badge-info" th:text="${student.major}"></span>
+                        </td>
+                        <td th:text="${student.className}"></td>
+                        <td>
+                            <span th:if="${student.phone}" th:text="${student.phone}"></span>
+                            <span th:unless="${student.phone}" class="text-gray-400">-</span>
+                        </td>
+                        <td>
+                            <span th:if="${student.email}" th:text="${student.email}"></span>
+                            <span th:unless="${student.email}" class="text-gray-400">-</span>
+                        </td>
+                        <td>
+                            <span th:if="${student.status == 1}" class="badge badge-success">正常</span>
+                            <span th:if="${student.status == 0}" class="badge badge-danger">注销</span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a th:href="@{/admin/student/edit(studentId=${student.studentId})}"
+                                   class="btn btn-sm btn-primary"
+                                   data-tooltip="编辑学生信息">编辑</a>
+                                <button th:data-id="${student.studentId}"
+                                        onclick="deleteStudent(this.dataset.id)"
+                                        class="btn btn-sm btn-danger"
+                                        data-tooltip="删除学生">删除</button>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分页控件 -->
+            <div class="pagination-container" th:if="${pageInfo != null}">
+                <div class="pagination-info">
+                    显示第 <span th:text="${pageInfo.startRow}">1</span> 到 <span th:text="${pageInfo.endRow}">10</span> 条，
+                    共 <span th:text="${pageInfo.total}">100</span> 条
+                </div>
+                <div class="pagination-controls">
+                    <a th:if="${pageInfo.hasPreviousPage}" th:href="@{/admin/student/list(pageNum=${pageInfo.prePage}, pageSize=${pageInfo.pageSize}, studentId=${studentId}, realName=${realName}, major=${major})}" class="btn btn-sm btn-secondary">上一页</a>
+                    <span th:unless="${pageInfo.hasPreviousPage}" class="btn btn-sm btn-secondary disabled">上一页</span>
+
+                    <span class="pagination-pages">
+                            第 <span th:text="${pageInfo.pageNum}">1</span> / <span th:text="${pageInfo.pages}">10</span> 页
+                        </span>
+
+                    <a th:if="${pageInfo.hasNextPage}" th:href="@{/admin/student/list(pageNum=${pageInfo.nextPage}, pageSize=${pageInfo.pageSize}, studentId=${studentId}, realName=${realName}, major=${major})}" class="btn btn-sm btn-secondary">下一页</a>
+                    <span th:unless="${pageInfo.hasNextPage}" class="btn btn-sm btn-secondary disabled">下一页</span>
+                </div>
+                <div class="pagination-size">
+                    <select onchange="changePageSize(this.value)">
+                        <option value="10" th:selected="${pageInfo.pageSize == 10}">10 条/页</option>
+                        <option value="20" th:selected="${pageInfo.pageSize == 20}">20 条/页</option>
+                        <option value="50" th:selected="${pageInfo.pageSize == 50}">50 条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    function changePageSize(size) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('pageSize', size);
+        url.searchParams.set('pageNum', 1);
+        window.location.href = url.toString();
+    }
+
+    function deleteStudent(studentId) {
+        confirmAction('确定要删除该学生吗？此操作不可恢复。', () => {
+            fetchWithLoading('/admin/student/delete', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: 'studentId=' + encodeURIComponent(studentId)
+            })
+                .then(data => {
+                    if (data.success) {
+                        showNotification('删除成功', 'success');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        showNotification('删除失败：' + (data.message || '未知错误'), 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showNotification('删除失败：网络错误', 'error');
+                });
+        });
+    }
+
+    function toggleExportMenu() {
+        const menu = document.getElementById('exportMenu');
+        menu.classList.toggle('show');
+    }
+
+    function exportData(format) {
+        showNotification(`正在导出${format.toUpperCase()}格式...`, 'info');
+        // 这里可以实现实际的导出功能
+        document.getElementById('exportMenu').classList.remove('show');
+    }
+
+    function refreshData() {
+        showNotification('正在刷新数据...', 'info');
+        setTimeout(() => location.reload(), 500);
+    }
+
+    // 点击外部关闭导出菜单
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.export-btn')) {
+            document.getElementById('exportMenu').classList.remove('show');
+        }
+    });
+</script>
+</body>
+</html>

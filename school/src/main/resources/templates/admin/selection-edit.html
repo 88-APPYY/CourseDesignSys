@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${selection != null ? '成绩评定 & 选题管理' : '新增选题记录'}">选题编辑</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        /* 流程进度条样式 */
+        .stepper {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-xl);
+            position: relative;
+        }
+        .stepper::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--gray-200);
+            z-index: 0;
+        }
+        .step {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            flex: 1;
+        }
+        .step-icon {
+            width: 32px;
+            height: 32px;
+            background: white;
+            border: 2px solid var(--gray-300);
+            border-radius: 50%;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all var(--transition-normal);
+        }
+        .step.active .step-icon { border-color: var(--primary-color); color: var(--primary-color); font-weight: bold; box-shadow: 0 0 10px rgba(37, 99, 235, 0.2); }
+        .step.completed .step-icon { background: var(--success-color); border-color: var(--success-color); color: white; }
+        .step-label { font-size: 0.8rem; color: var(--gray-500); }
+        .step.active .step-label { color: var(--primary-color); font-weight: 600; }
+
+        /* 评分显示器 */
+        .score-display {
+            background: var(--gray-50);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            text-align: center;
+            border: 1px solid var(--gray-200);
+        }
+        .score-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 8px solid var(--gray-200);
+            margin: 0 auto var(--spacing-sm);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition-normal);
+        }
+        .score-num { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+        .score-unit { font-size: 0.7rem; color: var(--gray-500); }
+
+        .admin-form-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: var(--spacing-xl);
+        }
+
+        textarea.form-control { min-height: 150px; }
+
+        @media (max-width: 992px) {
+            .admin-form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-video-container"></div>
+<div class="bg-overlay"></div>
+
+<header class="header">
+    <div class="header-content">
+        <h1 th:text="${selection != null ? '🎯 成绩评定与选题编辑' : '➕ 手动关联选题'}">选题编辑</h1>
+        <div class="header-actions">
+            <a th:href="@{/admin/selection/list}" class="btn btn-secondary">返回列表</a>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div class="glass-container" style="padding: var(--spacing-xl); margin-bottom: var(--spacing-lg);">
+        <div class="stepper" id="statusStepper">
+            <div class="step" data-status="0">
+                <div class="step-icon">1</div>
+                <div class="step-label">准备中 / 未提交</div>
+            </div>
+            <div class="step" data-status="1">
+                <div class="step-icon">2</div>
+                <div class="step-label">待审核 / 已提交</div>
+            </div>
+            <div class="step" data-status="2">
+                <div class="step-icon">3</div>
+                <div class="step-label">评定完成 / 已审核</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-form-grid">
+        <div class="glass-container fade-in" style="padding: var(--spacing-xl);">
+            <form id="selectionForm" onsubmit="saveSelection(event)">
+                <input type="hidden" name="selectionId" th:value="${selection?.selectionId}">
+                <input type="hidden" name="updateAdminId" th:value="${currentAdminId}">
+
+                <div class="form-group">
+                    <label class="form-label">归属小组 *</label>
+                    <select name="teamId" class="form-control form-select" required>
+                        <option value="">-- 请选择选课小组 --</option>
+                        <option th:each="team : ${teams}"
+                                th:value="${team.teamId}"
+                                th:text="${team.teamName + ' (ID: ' + team.teamId + ')'}"
+                                th:selected="${selection?.teamId == team.teamId}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">关联课题 *</label>
+                    <select name="cdId" class="form-control form-select" required>
+                        <option value="">-- 请选择对应课题 --</option>
+                        <option th:each="cd : ${courseDesigns}"
+                                th:value="${cd.cdId}"
+                                th:text="${cd.cdName}"
+                                th:selected="${selection?.cdId == cd.cdId}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">流程状态变更 *</label>
+                    <select name="submitStatus" id="statusSelector" class="form-control form-select" required onchange="updateStepper()">
+                        <option value="0" th:selected="${selection?.submitStatus == 0}">⚪ 未提交 (草稿)</option>
+                        <option value="1" th:selected="${selection?.submitStatus == 1}">🔵 已提交 (待阅)</option>
+                        <option value="2" th:selected="${selection?.submitStatus == 2}">🟢 已审核 (归档)</option>
+                    </select>
+                    <p style="font-size: 0.75rem; color: var(--gray-500); margin-top: 8px;">变更状态后，学生端将实时看到进度更新</p>
+                </div>
+
+                <div class="form-actions" style="margin-top: var(--spacing-xl);">
+                    <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%;">保存评定结果</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="glass-container fade-in delay-1" style="padding: var(--spacing-xl);">
+            <div class="score-display">
+                <div class="score-circle" id="scoreVisual">
+                    <span class="score-num" id="scoreVal">--</span>
+                    <span class="score-unit">分</span>
+                </div>
+                <div id="scoreGrade" style="font-weight: 600; margin-bottom: var(--spacing-md);">待评分</div>
+
+                <div class="form-group" style="text-align: left;">
+                    <label class="form-label">成绩评定 (0-100)</label>
+                    <input type="number" name="score" form="selectionForm" id="scoreInput"
+                           class="form-control" th:value="${selection?.score}"
+                           step="0.1" min="0" max="100" placeholder="请输入分值" oninput="updateScoreVisual()">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: var(--spacing-lg);">
+                <label class="form-label">综合评语 / 审核意见</label>
+                <textarea name="comment" form="selectionForm" class="form-control"
+                          placeholder="请输入对该小组表现的评价..." th:text="${selection?.comment}"></textarea>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // 更新进度条
+    function updateStepper() {
+        const status = document.getElementById('statusSelector').value;
+        const steps = document.querySelectorAll('.step');
+
+        steps.forEach(step => {
+            const stepStatus = step.getAttribute('data-status');
+            step.classList.remove('active', 'completed');
+
+            if (stepStatus < status) {
+                step.classList.add('completed');
+            } else if (stepStatus == status) {
+                step.classList.add('active');
+            }
+        });
+    }
+
+    // 更新评分可视化
+    function updateScoreVisual() {
+        const score = parseFloat(document.getElementById('scoreInput').value);
+        const visual = document.getElementById('scoreVisual');
+        const valSpan = document.getElementById('scoreVal');
+        const gradeSpan = document.getElementById('scoreGrade');
+
+        if (isNaN(score)) {
+            valSpan.innerText = '--';
+            visual.style.borderColor = 'var(--gray-200)';
+            gradeSpan.innerText = '待评分';
+            return;
+        }
+
+        valSpan.innerText = score;
+
+        if (score >= 90) {
+            visual.style.borderColor = 'var(--success-color)';
+            gradeSpan.innerText = '🌟 表现卓越';
+            gradeSpan.style.color = 'var(--success-color)';
+        } else if (score >= 60) {
+            visual.style.borderColor = 'var(--primary-color)';
+            gradeSpan.innerText = '👍 合格/良好';
+            gradeSpan.style.color = 'var(--primary-color)';
+        } else {
+            visual.style.borderColor = 'var(--danger-color)';
+            gradeSpan.innerText = '⚠️ 暂未达标';
+            gradeSpan.style.color = 'var(--danger-color)';
+        }
+    }
+
+    // 初始化
+    window.onload = () => {
+        updateStepper();
+        updateScoreVisual();
+    };
+
+    // 保存逻辑
+    async function saveSelection(event) {
+        event.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        const form = document.getElementById('selectionForm');
+
+        btn.disabled = true;
+        btn.innerText = '正在提交...';
+
+        // 注意：因为 score 和 comment 在 form 外（通过 form 属性关联），
+        // FormData 会自动包含它们。
+        const formData = new FormData(form);
+        const data = new URLSearchParams(formData);
+
+        try {
+            const response = await fetch('/admin/selection/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                alert('🎉 评定信息保存成功');
+                window.location.href = '/admin/selection/list';
+            } else {
+                alert('❌ 保存失败：' + result.message);
+                btn.disabled = false;
+                btn.innerText = '保存评定结果';
+            }
+        } catch (err) {
+            alert('网络异常');
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

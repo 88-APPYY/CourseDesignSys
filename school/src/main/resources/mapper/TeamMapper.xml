@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.school.mapper.TeamMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.school.entity.Team">
+        <id column="team_id" property="teamId"/>
+        <result column="team_name" property="teamName"/>
+        <result column="leader_student_id" property="leaderStudentId"/>
+        <result column="max_member_num" property="maxMemberNum"/>
+        <result column="current_member_num" property="currentMemberNum"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="leader_name" property="leaderName"/>
+    </resultMap>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT t.*, 
+               s.real_name AS leader_name
+        FROM team t
+        LEFT JOIN student s ON t.leader_student_id = s.student_id
+        WHERE t.team_id = #{teamId}
+    </select>
+    
+    <!-- 查询所有 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT t.*, 
+               s.real_name AS leader_name
+        FROM team t
+        LEFT JOIN student s ON t.leader_student_id = s.student_id
+        ORDER BY t.create_time DESC
+    </select>
+    
+    <!-- 根据组长学号查询 -->
+    <select id="selectByLeaderId" resultMap="BaseResultMap">
+        SELECT t.*, 
+               s.real_name AS leader_name
+        FROM team t
+        LEFT JOIN student s ON t.leader_student_id = s.student_id
+        WHERE t.leader_student_id = #{leaderStudentId}
+    </select>
+    
+    <!-- 根据条件查询 -->
+    <select id="selectByCondition" resultMap="BaseResultMap">
+        SELECT t.*, 
+               s.real_name AS leader_name
+        FROM team t
+        LEFT JOIN student s ON t.leader_student_id = s.student_id
+        <where>
+            <if test="teamName != null and teamName != ''">
+                AND t.team_name LIKE CONCAT('%', #{teamName}, '%')
+            </if>
+            <if test="leaderStudentId != null and leaderStudentId != ''">
+                AND t.leader_student_id = #{leaderStudentId}
+            </if>
+            <if test="status != null">
+                AND t.status = #{status}
+            </if>
+        </where>
+        ORDER BY t.create_time DESC
+    </select>
+    
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.example.school.entity.Team" useGeneratedKeys="true" keyProperty="teamId">
+        INSERT INTO team (team_name, leader_student_id, max_member_num, current_member_num, status)
+        VALUES (#{teamName}, #{leaderStudentId}, #{maxMemberNum}, #{currentMemberNum}, #{status})
+    </insert>
+    
+    <!-- 更新 -->
+    <update id="update" parameterType="com.example.school.entity.Team">
+        UPDATE team
+        <set>
+            <if test="teamName != null">team_name = #{teamName},</if>
+            <if test="leaderStudentId != null">leader_student_id = #{leaderStudentId},</if>
+            <if test="maxMemberNum != null">max_member_num = #{maxMemberNum},</if>
+            <if test="currentMemberNum != null">current_member_num = #{currentMemberNum},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE team_id = #{teamId}
+    </update>
+    
+    <!-- 删除 -->
+    <delete id="deleteById">
+        DELETE FROM team WHERE team_id = #{teamId}
+    </delete>
+    
+    <!-- 更新成员数 -->
+    <update id="updateMemberNum">
+        UPDATE team SET current_member_num = #{memberNum} WHERE team_id = #{teamId}
+    </update>
+    
+</mapper>
+
+

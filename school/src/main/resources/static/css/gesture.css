@@ -1,0 +1,112 @@
+/* 手势识别监控面板 - 左上角布局 */
+.gesture-monitor-container {
+    position: fixed;
+    top: 90px;
+    left: 20px;
+    z-index: 10000;
+    display: flex;
+    background: rgba(15, 15, 20, 0.78);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 14px 50px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    font-family: 'Segoe UI', 'Microsoft YaHei', monospace;
+}
+
+.view-wrapper {
+    position: relative;
+    width: 280px;
+    height: 210px;
+    background: rgba(0, 0, 0, 0.92);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.view-wrapper video {
+    display: block; /* 显示原始视频 */
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1); /* 镜像翻转 */
+    position: absolute;
+    top: 0;
+    left: 0;
+    filter: saturate(1.08) contrast(1.06);
+}
+
+.view-wrapper canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1); /* 镜像翻转 */
+    z-index: 1; /* 位于视频之上 */
+    mix-blend-mode: screen;
+}
+
+.stats-panel {
+    width: 140px;
+    padding: 14px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    background: linear-gradient(135deg, rgba(26, 26, 32, 0.92), rgba(34, 34, 38, 0.92));
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stat-item .label {
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-item .value {
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+}
+
+/* 状态值的动态颜色 */
+#status-value {
+    font-size: 14px;
+}
+
+/* 装饰性光效 */
+.gesture-monitor-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(34, 211, 238, 0.95), rgba(255, 0, 85, 0.95));
+    opacity: 0.8;
+}
+
+@media (max-width: 768px) {
+    .gesture-monitor-container {
+        top: 80px;
+        left: 12px;
+        transform: scale(0.92);
+        transform-origin: top left;
+    }
+
+    .view-wrapper {
+        width: 240px;
+        height: 180px;
+    }
+
+    .stats-panel {
+        width: 128px;
+    }
+}

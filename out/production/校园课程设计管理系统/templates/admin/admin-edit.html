@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${editAdmin != null ? '编辑管理员' : '添加管理员'}">管理员编辑</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="page-transition">
+        <div class="header">
+            <div class="header-content">
+                <h1 th:text="${editAdmin != null ? '编辑管理员' : '添加管理员'}">管理员编辑</h1>
+                <div class="header-actions">
+                    <a th:href="@{/admin/admin/list}" class="btn btn-secondary">返回列表</a>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div class="form-container slide-in">
+                <form id="adminForm" onsubmit="saveAdmin(event)">
+                    <input type="hidden" name="id" th:value="${editAdmin?.id}">
+                    <div class="form-group fade-in delay-1">
+                        <label>用户名 *</label>
+                        <input type="text" name="username" th:value="${editAdmin?.username}" required>
+                    </div>
+                    <div class="form-group fade-in delay-2">
+                        <label>密码 <span th:if="${editAdmin != null}">(留空则不修改)</span></label>
+                        <input type="password" name="password" th:required="${editAdmin == null}">
+                    </div>
+                    <div class="form-group fade-in delay-3">
+                        <label>真实姓名 *</label>
+                        <input type="text" name="realName" th:value="${editAdmin?.realName}" required>
+                    </div>
+                    <div class="form-group fade-in delay-1">
+                        <label>电话</label>
+                        <input type="text" name="phone" th:value="${editAdmin?.phone}">
+                    </div>
+                    <div class="form-group fade-in delay-2">
+                        <label>邮箱</label>
+                        <input type="email" name="email" th:value="${editAdmin?.email}">
+                    </div>
+                    <div class="form-group fade-in delay-3">
+                        <label>状态 *</label>
+                        <select name="status" required>
+                            <option value="1" th:selected="${editAdmin?.status == 1}">启用</option>
+                            <option value="0" th:selected="${editAdmin?.status == 0}">禁用</option>
+                        </select>
+                    </div>
+                    <div class="form-actions fade-in delay-4">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <a th:href="@{/admin/admin/list}" class="btn btn-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            function saveAdmin(event) {
+                event.preventDefault();
+                const form = document.getElementById('adminForm');
+                const formData = new FormData(form);
+                const data = new URLSearchParams(formData);
+                
+                fetch('/admin/admin/save', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: data
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        alert('保存成功');
+                        window.location.href = '/admin/admin/list';
+                    } else {
+                        alert('保存失败：' + (result.message || '未知错误'));
+                    }
+                });
+            }
+        </script>
+    </div>
+</body>
+</html>
+

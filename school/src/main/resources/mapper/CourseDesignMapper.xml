@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.school.mapper.CourseDesignMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.school.entity.CourseDesign">
+        <id column="cd_id" property="cdId"/>
+        <result column="cd_name" property="cdName"/>
+        <result column="cd_description" property="cdDescription"/>
+        <result column="cd_requirement" property="cdRequirement"/>
+        <result column="difficulty_level" property="difficultyLevel"/>
+        <result column="max_student_num" property="maxStudentNum"/>
+        <result column="guide_teacher_id" property="guideTeacherId"/>
+        <result column="create_admin_id" property="createAdminId"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="guide_teacher_name" property="guideTeacherName"/>
+        <result column="create_admin_name" property="createAdminName"/>
+    </resultMap>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT cd.*, 
+               t.real_name AS guide_teacher_name,
+               a.real_name AS create_admin_name
+        FROM course_design cd
+        LEFT JOIN teacher t ON cd.guide_teacher_id = t.teacher_id
+        LEFT JOIN sys_admin a ON cd.create_admin_id = a.id
+        WHERE cd.cd_id = #{cdId}
+    </select>
+    
+    <!-- 查询所有 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT cd.*, 
+               t.real_name AS guide_teacher_name,
+               a.real_name AS create_admin_name
+        FROM course_design cd
+        LEFT JOIN teacher t ON cd.guide_teacher_id = t.teacher_id
+        LEFT JOIN sys_admin a ON cd.create_admin_id = a.id
+        ORDER BY cd.create_time DESC
+    </select>
+    
+    <!-- 根据条件查询 -->
+    <select id="selectByCondition" resultMap="BaseResultMap">
+        SELECT cd.*, 
+               t.real_name AS guide_teacher_name,
+               a.real_name AS create_admin_name
+        FROM course_design cd
+        LEFT JOIN teacher t ON cd.guide_teacher_id = t.teacher_id
+        LEFT JOIN sys_admin a ON cd.create_admin_id = a.id
+        <where>
+            <if test="cdName != null and cdName != ''">
+                AND cd.cd_name LIKE CONCAT('%', #{cdName}, '%')
+            </if>
+            <if test="guideTeacherId != null and guideTeacherId != ''">
+                AND cd.guide_teacher_id = #{guideTeacherId}
+            </if>
+            <if test="status != null">
+                AND cd.status = #{status}
+            </if>
+        </where>
+        ORDER BY cd.create_time DESC
+    </select>
+    
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.example.school.entity.CourseDesign" useGeneratedKeys="true" keyProperty="cdId">
+        INSERT INTO course_design (cd_name, cd_description, cd_requirement, difficulty_level, 
+                                  max_student_num, guide_teacher_id, create_admin_id, status)
+        VALUES (#{cdName}, #{cdDescription}, #{cdRequirement}, #{difficultyLevel}, 
+                #{maxStudentNum}, #{guideTeacherId}, #{createAdminId}, #{status})
+    </insert>
+    
+    <!-- 更新 -->
+    <update id="update" parameterType="com.example.school.entity.CourseDesign">
+        UPDATE course_design
+        <set>
+            <if test="cdName != null">cd_name = #{cdName},</if>
+            <if test="cdDescription != null">cd_description = #{cdDescription},</if>
+            <if test="cdRequirement != null">cd_requirement = #{cdRequirement},</if>
+            <if test="difficultyLevel != null">difficulty_level = #{difficultyLevel},</if>
+            <if test="maxStudentNum != null">max_student_num = #{maxStudentNum},</if>
+            <if test="guideTeacherId != null">guide_teacher_id = #{guideTeacherId},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE cd_id = #{cdId}
+    </update>
+    
+    <!-- 删除 -->
+    <delete id="deleteById">
+        DELETE FROM course_design WHERE cd_id = #{cdId}
+    </delete>
+    
+</mapper>
+

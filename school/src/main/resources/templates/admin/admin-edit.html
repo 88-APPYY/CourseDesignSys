@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${editAdmin != null ? '编辑管理员' : '添加管理员'}">管理员编辑</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        /* 针对此页面的额外微调，补全 common.css 的动画逻辑 */
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .slide-in {
+            animation: slideInUp var(--transition-slow) forwards;
+        }
+
+        .fade-in {
+            opacity: 0;
+            animation: fadeIn var(--transition-normal) forwards;
+        }
+
+        /* 延迟动画序列 */
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+
+        /* 两列布局容器 */
+        .admin-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-lg);
+        }
+
+        /* 手机端自动降级为一列 */
+        @media (max-width: 640px) {
+            .admin-form-grid { grid-template-columns: 1fr; }
+            .container { padding: var(--spacing-md); }
+        }
+
+        /* 特殊处理密码提示文字 */
+        .field-tip {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+            font-weight: normal;
+            margin-left: 0.5rem;
+        }
+
+        /* 覆盖一些 form-container 的内边距 */
+        .form-card {
+            padding: var(--spacing-xl);
+            max-width: 850px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+<div class="bg-video-container"></div>
+<div class="bg-overlay"></div>
+
+<div class="page-transition">
+    <header class="header">
+        <div class="header-content">
+            <h1 th:text="${editAdmin != null ? '📝 编辑管理员信息' : '➕ 新增管理员账户'}">管理员编辑</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/admin/list}" class="btn btn-secondary">
+                    <i class="icon-back"></i> 返回列表
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="glass-container form-card slide-in">
+            <form id="adminForm" onsubmit="saveAdmin(event)" autocomplete="off">
+                <input type="hidden" name="id" th:value="${editAdmin?.id}">
+
+                <div class="admin-form-grid">
+                    <div class="form-group fade-in delay-1">
+                        <label class="form-label">用户名 <span style="color:var(--danger-color)">*</span></label>
+                        <input type="text" name="username" class="form-control"
+                               th:value="${editAdmin?.username}"
+                               placeholder="请输入登录账号" required>
+                    </div>
+
+                    <div class="form-group fade-in delay-1">
+                        <label class="form-label">
+                            登录密码
+                            <span class="field-tip" th:if="${editAdmin != null}">(留空则不修改原密码)</span>
+                            <span style="color:var(--danger-color)" th:if="${editAdmin == null}">*</span>
+                        </label>
+                        <input type="password" name="password" class="form-control"
+                               th:placeholder="${editAdmin != null ? '••••••' : '请输入初始密码'}"
+                               th:required="${editAdmin == null}">
+                    </div>
+
+                    <div class="form-group fade-in delay-2">
+                        <label class="form-label">真实姓名 <span style="color:var(--danger-color)">*</span></label>
+                        <input type="text" name="realName" class="form-control"
+                               th:value="${editAdmin?.realName}"
+                               placeholder="输入管理员真实姓名" required>
+                    </div>
+
+                    <div class="form-group fade-in delay-2">
+                        <label class="form-label">账号状态 <span style="color:var(--danger-color)">*</span></label>
+                        <select name="status" class="form-control form-select" required>
+                            <option value="1" th:selected="${editAdmin?.status == 1}">🟢 启用 (允许登录)</option>
+                            <option value="0" th:selected="${editAdmin?.status == 0}">🔴 禁用 (禁止访问)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group fade-in delay-3">
+                        <label class="form-label">联系电话</label>
+                        <input type="text" name="phone" class="form-control"
+                               th:value="${editAdmin?.phone}" placeholder="输入11位手机号">
+                    </div>
+
+                    <div class="form-group fade-in delay-3">
+                        <label class="form-label">电子邮箱</label>
+                        <input type="email" name="email" class="form-control"
+                               th:value="${editAdmin?.email}" placeholder="example@company.com">
+                    </div>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid var(--gray-200); margin: var(--spacing-md) 0;">
+
+                <div class="form-actions fade-in delay-4" style="justify-content: flex-end; display: flex; gap: 1rem;">
+                    <a th:href="@{/admin/admin/list}" class="btn btn-secondary">取消</a>
+                    <button type="submit" id="submitBtn" class="btn btn-primary" style="min-width: 120px;">
+                        <span class="btn-text">立即保存</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+
+<script>
+    async function saveAdmin(event) {
+        event.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        const btnText = btn.querySelector('.btn-text');
+        const form = document.getElementById('adminForm');
+
+        // 开启加载状态
+        btn.disabled = true;
+        btnText.innerText = '正在保存...';
+
+        const formData = new FormData(form);
+        const data = new URLSearchParams(formData);
+
+        try {
+            const response = await fetch('/admin/admin/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // 如果有更好的通知组件可以替换 alert
+                alert('✅ 保存成功');
+                window.location.href = '/admin/admin/list';
+            } else {
+                alert('❌ 保存失败：' + (result.message || '未知错误'));
+                btn.disabled = false;
+                btnText.innerText = '立即保存';
+            }
+        } catch (error) {
+            console.error('Submit error:', error);
+            alert('网络异常，请重试');
+            btn.disabled = false;
+            btnText.innerText = '立即保存';
+        }
+    }
+</script>
+</body>
+</html>

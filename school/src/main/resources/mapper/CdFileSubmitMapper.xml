@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.school.mapper.CdFileSubmitMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.school.entity.CdFileSubmit">
+        <id column="file_id" property="fileId"/>
+        <result column="team_id" property="teamId"/>
+        <result column="cd_id" property="cdId"/>
+        <result column="file_name" property="fileName"/>
+        <result column="file_path" property="filePath"/>
+        <result column="file_size" property="fileSize"/>
+        <result column="file_type" property="fileType"/>
+        <result column="submit_time" property="submitTime"/>
+        <result column="audit_admin_id" property="auditAdminId"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="team_name" property="teamName"/>
+        <result column="cd_name" property="cdName"/>
+        <result column="audit_admin_name" property="auditAdminName"/>
+    </resultMap>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT f.*, 
+               t.team_name,
+               cd.cd_name,
+               a.real_name AS audit_admin_name
+        FROM cd_file_submit f
+        LEFT JOIN team t ON f.team_id = t.team_id
+        LEFT JOIN course_design cd ON f.cd_id = cd.cd_id
+        LEFT JOIN sys_admin a ON f.audit_admin_id = a.id
+        WHERE f.file_id = #{fileId}
+    </select>
+    
+    <!-- 查询所有 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT f.*, 
+               t.team_name,
+               cd.cd_name,
+               a.real_name AS audit_admin_name
+        FROM cd_file_submit f
+        LEFT JOIN team t ON f.team_id = t.team_id
+        LEFT JOIN course_design cd ON f.cd_id = cd.cd_id
+        LEFT JOIN sys_admin a ON f.audit_admin_id = a.id
+        ORDER BY f.submit_time DESC
+    </select>
+    
+    <!-- 根据小组ID查询 -->
+    <select id="selectByTeamId" resultMap="BaseResultMap">
+        SELECT f.*, 
+               t.team_name,
+               cd.cd_name,
+               a.real_name AS audit_admin_name
+        FROM cd_file_submit f
+        LEFT JOIN team t ON f.team_id = t.team_id
+        LEFT JOIN course_design cd ON f.cd_id = cd.cd_id
+        LEFT JOIN sys_admin a ON f.audit_admin_id = a.id
+        WHERE f.team_id = #{teamId}
+        ORDER BY f.submit_time DESC
+    </select>
+    
+    <!-- 根据课题ID查询 -->
+    <select id="selectByCdId" resultMap="BaseResultMap">
+        SELECT f.*, 
+               t.team_name,
+               cd.cd_name,
+               a.real_name AS audit_admin_name
+        FROM cd_file_submit f
+        LEFT JOIN team t ON f.team_id = t.team_id
+        LEFT JOIN course_design cd ON f.cd_id = cd.cd_id
+        LEFT JOIN sys_admin a ON f.audit_admin_id = a.id
+        WHERE f.cd_id = #{cdId}
+        ORDER BY f.submit_time DESC
+    </select>
+    
+    <!-- 根据条件查询 -->
+    <select id="selectByCondition" resultMap="BaseResultMap">
+        SELECT f.*, 
+               t.team_name,
+               cd.cd_name,
+               a.real_name AS audit_admin_name
+        FROM cd_file_submit f
+        LEFT JOIN team t ON f.team_id = t.team_id
+        LEFT JOIN course_design cd ON f.cd_id = cd.cd_id
+        LEFT JOIN sys_admin a ON f.audit_admin_id = a.id
+        <where>
+            <if test="teamId != null">
+                AND f.team_id = #{teamId}
+            </if>
+            <if test="cdId != null">
+                AND f.cd_id = #{cdId}
+            </if>
+            <if test="auditStatus != null">
+                AND f.audit_status = #{auditStatus}
+            </if>
+        </where>
+        ORDER BY f.submit_time DESC
+    </select>
+    
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.example.school.entity.CdFileSubmit" useGeneratedKeys="true" keyProperty="fileId">
+        INSERT INTO cd_file_submit (team_id, cd_id, file_name, file_path, file_size, file_type, audit_status)
+        VALUES (#{teamId}, #{cdId}, #{fileName}, #{filePath}, #{fileSize}, #{fileType}, #{auditStatus})
+    </insert>
+    
+    <!-- 更新 -->
+    <update id="update" parameterType="com.example.school.entity.CdFileSubmit">
+        UPDATE cd_file_submit
+        <set>
+            <if test="fileName != null">file_name = #{fileName},</if>
+            <if test="filePath != null">file_path = #{filePath},</if>
+            <if test="fileSize != null">file_size = #{fileSize},</if>
+            <if test="fileType != null">file_type = #{fileType},</if>
+            <if test="auditAdminId != null">audit_admin_id = #{auditAdminId},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+        </set>
+        WHERE file_id = #{fileId}
+    </update>
+    
+    <!-- 删除 -->
+    <delete id="deleteById">
+        DELETE FROM cd_file_submit WHERE file_id = #{fileId}
+    </delete>
+    
+</mapper>
+
+

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${student != null ? '编辑学生' : '添加学生'}">学生编辑</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1 th:text="${student != null ? '编辑学生' : '添加学生'}">学生编辑</h1>
+            <div class="header-actions">
+                <a th:href="@{/admin/student/list}" class="btn btn-secondary">返回列表</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="form-container">
+            <form id="studentForm" onsubmit="saveStudent(event)">
+                <div class="form-group">
+                    <label>学号 *</label>
+                    <input type="text" name="studentId" th:value="${student?.studentId}" 
+                           th:readonly="${student != null}" required>
+                </div>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" name="realName" th:value="${student?.realName}" required>
+                </div>
+                <div class="form-group">
+                    <label>性别 *</label>
+                    <select name="gender" required>
+                        <option value="0" th:selected="${student?.gender == 0}">未知</option>
+                        <option value="1" th:selected="${student?.gender == 1}">男</option>
+                        <option value="2" th:selected="${student?.gender == 2}">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>年级 *</label>
+                    <input type="text" name="grade" th:value="${student?.grade}" required>
+                </div>
+                <div class="form-group">
+                    <label>专业 *</label>
+                    <input type="text" name="major" th:value="${student?.major}" required>
+                </div>
+                <div class="form-group">
+                    <label>班级 *</label>
+                    <input type="text" name="className" th:value="${student?.className}" required>
+                </div>
+                <div class="form-group">
+                    <label>电话</label>
+                    <input type="text" name="phone" th:value="${student?.phone}">
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" name="email" th:value="${student?.email}">
+                </div>
+                <div class="form-group">
+                    <label>状态 *</label>
+                    <select name="status" required>
+                        <option value="1" th:selected="${student?.status == 1}">正常</option>
+                        <option value="0" th:selected="${student?.status == 0}">注销</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <a th:href="@{/admin/student/list}" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function saveStudent(event) {
+            event.preventDefault();
+            const form = document.getElementById('studentForm');
+            const formData = new FormData(form);
+            const data = new URLSearchParams(formData);
+            
+            fetch('/admin/student/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: data
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('保存成功');
+                    window.location.href = '/admin/student/list';
+                } else {
+                    alert('保存失败：' + (result.message || '未知错误'));
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+

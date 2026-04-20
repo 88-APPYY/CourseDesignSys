@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统错误 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        .error-container {
+            max-width: 600px;
+            margin: 2rem auto;
+            padding: 2rem;
+            text-align: center;
+            background: var(--bg-primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .error-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        .error-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: 1rem;
+        }
+        
+        .error-message {
+            color: var(--gray-600);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+        
+        .error-details {
+            background: var(--gray-50);
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 2rem;
+            font-family: var(--font-mono);
+            font-size: 0.875rem;
+            color: var(--gray-700);
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-transition">
+        <div class="header">
+            <div class="header-content">
+                <h1>🎓 校园课程设计管理系统</h1>
+            </div>
+        </div>
+        
+        <div class="container">
+            <div class="error-container">
+                <div class="error-icon">⚠️</div>
+                <h2 class="error-title">系统错误</h2>
+                <p class="error-message">
+                    抱歉，系统遇到了一个错误。请稍后重试，如果问题持续存在，请联系系统管理员。
+                </p>
+                
+                <div class="error-details" th:if="${statusCode or errorMessage or requestUri}">
+                    <div th:if="${statusCode}">状态码: <span th:text="${statusCode}"></span></div>
+                    <div th:if="${requestUri}">请求路径: <span th:text="${requestUri}"></span></div>
+                    <div th:if="${errorMessage}">错误信息: <span th:text="${errorMessage}"></span></div>
+                </div>
+                
+                <div class="form-actions">
+                    <button onclick="window.history.back()" class="btn btn-secondary">返回上页</button>
+                    <a th:href="@{/admin/index}" class="btn btn-primary">返回首页</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

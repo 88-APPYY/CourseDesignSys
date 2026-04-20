@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.school.mapper.AdminRegisterRequestMapper">
+    
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.example.school.entity.AdminRegisterRequest">
+        <id column="request_id" property="requestId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="real_name" property="realName"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="reason" property="reason"/>
+        <result column="status" property="status"/>
+        <result column="review_admin_id" property="reviewAdminId"/>
+        <result column="review_comment" property="reviewComment"/>
+        <result column="request_time" property="requestTime"/>
+        <result column="review_time" property="reviewTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="review_admin_name" property="reviewAdminName"/>
+    </resultMap>
+    
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT r.*, 
+               a.real_name AS review_admin_name
+        FROM admin_register_request r
+        LEFT JOIN sys_admin a ON r.review_admin_id = a.id
+        WHERE r.request_id = #{requestId}
+    </select>
+    
+    <!-- 根据用户名查询 -->
+    <select id="selectByUsername" resultMap="BaseResultMap">
+        SELECT * FROM admin_register_request WHERE username = #{username}
+    </select>
+    
+    <!-- 查询所有 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT r.*, 
+               a.real_name AS review_admin_name
+        FROM admin_register_request r
+        LEFT JOIN sys_admin a ON r.review_admin_id = a.id
+        ORDER BY r.request_time DESC
+    </select>
+    
+    <!-- 根据状态查询 -->
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT r.*, 
+               a.real_name AS review_admin_name
+        FROM admin_register_request r
+        LEFT JOIN sys_admin a ON r.review_admin_id = a.id
+        WHERE r.status = #{status}
+        ORDER BY r.request_time DESC
+    </select>
+    
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.example.school.entity.AdminRegisterRequest" useGeneratedKeys="true" keyProperty="requestId">
+        INSERT INTO admin_register_request (username, password, real_name, phone, email, reason, status)
+        VALUES (#{username}, #{password}, #{realName}, #{phone}, #{email}, #{reason}, #{status})
+    </insert>
+    
+    <!-- 更新 -->
+    <update id="update" parameterType="com.example.school.entity.AdminRegisterRequest">
+        UPDATE admin_register_request
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="reason != null">reason = #{reason},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="reviewAdminId != null">review_admin_id = #{reviewAdminId},</if>
+            <if test="reviewComment != null">review_comment = #{reviewComment},</if>
+            <if test="reviewTime != null">review_time = #{reviewTime},</if>
+        </set>
+        WHERE request_id = #{requestId}
+    </update>
+    
+    <!-- 删除 -->
+    <delete id="deleteById">
+        DELETE FROM admin_register_request WHERE request_id = #{requestId}
+    </delete>
+    
+</mapper>
+
+

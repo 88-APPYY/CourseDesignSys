@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件上传 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        .upload-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .upload-header {
+            text-align: center;
+            margin-bottom: var(--spacing-2xl);
+        }
+        
+        .upload-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            margin: 0 auto var(--spacing-lg);
+            box-shadow: var(--shadow-md);
+        }
+        
+        .upload-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .upload-description {
+            color: var(--gray-600);
+            font-size: 1rem;
+        }
+        
+        .file-drop-zone {
+            border: 2px dashed var(--gray-300);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-2xl);
+            text-align: center;
+            background: var(--gray-50);
+            transition: all var(--transition-normal);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .file-drop-zone:hover,
+        .file-drop-zone.dragover {
+            border-color: var(--primary-color);
+            background: rgba(102, 126, 234, 0.05);
+            transform: scale(1.02);
+        }
+        
+        .file-drop-zone.has-file {
+            border-color: var(--success-color);
+            background: rgba(72, 187, 120, 0.05);
+        }
+        
+        .drop-zone-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .drop-zone-icon {
+            font-size: 3rem;
+            color: var(--gray-400);
+            margin-bottom: var(--spacing-md);
+            transition: all var(--transition-normal);
+        }
+        
+        .file-drop-zone:hover .drop-zone-icon {
+            color: var(--primary-color);
+            transform: scale(1.1);
+        }
+        
+        .drop-zone-text {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .drop-zone-hint {
+            font-size: 0.875rem;
+            color: var(--gray-500);
+        }
+        
+        .file-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .file-info {
+            display: none;
+            background: var(--bg-primary);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-lg);
+            margin-top: var(--spacing-lg);
+        }
+        
+        .file-info.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .file-details {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+        }
+        
+        .file-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--primary-gradient);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+        }
+        
+        .file-meta {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: 0.25rem;
+        }
+        
+        .file-size {
+            font-size: 0.875rem;
+            color: var(--gray-500);
+        }
+        
+        .remove-file {
+            background: none;
+            border: none;
+            color: var(--danger-color);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: var(--radius-sm);
+            transition: background var(--transition-fast);
+        }
+        
+        .remove-file:hover {
+            background: rgba(245, 101, 101, 0.1);
+        }
+        
+        .upload-progress {
+            display: none;
+            margin-top: var(--spacing-lg);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-gradient);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-text {
+            text-align: center;
+            font-size: 0.875rem;
+            color: var(--gray-600);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .upload-container {
+                padding: 0 var(--spacing-md);
+            }
+        }
+        
+        .upload-tips {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-lg);
+            margin-top: var(--spacing-xl);
+        }
+        
+        .tips-title {
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: var(--spacing-sm);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+        
+        .tips-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .tips-list li {
+            padding: 0.25rem 0;
+            color: var(--gray-600);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+        
+        .tips-list li::before {
+            content: '✓';
+            color: var(--success-color);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-video-container"></div>
+    <div class="bg-overlay"></div>
+    <div class="page-transition">
+        <div class="header">
+            <div class="header-content">
+                <h1>📁 文件上传</h1>
+                <div class="header-actions">
+                    <a th:href="@{/admin/file-submit/list}" class="btn btn-secondary">📋 返回列表</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="container">
+            <div class="upload-container">
+                <!-- 上传头部 -->
+                <div class="upload-header fade-in">
+                    <div class="upload-icon">📤</div>
+                    <h2 class="upload-title">上传课程设计文件</h2>
+                    <p class="upload-description">支持多种文件格式，最大50MB</p>
+                </div>
+                
+                <!-- 上传表单 -->
+                <div class="form-container scale-in">
+                    <form id="uploadForm" onsubmit="return handleUpload(event)">
+                        <!-- 基本信息 -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="teamId">🏷️ 团队ID</label>
+                                <input type="number" id="teamId" name="teamId" th:value="${teamId}" required min="1" placeholder="请输入团队ID">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="cdId">📚 课程设计ID</label>
+                                <input type="number" id="cdId" name="cdId" th:value="${cdId}" required min="1" placeholder="请输入课程设计ID">
+                            </div>
+                        </div>
+                        
+                        <!-- 文件上传区域 -->
+                        <div class="form-group">
+                            <label>📎 选择文件</label>
+                            <div class="file-drop-zone" id="dropZone">
+                                <input type="file" id="fileInput" name="file" class="file-input" required>
+                                <div class="drop-zone-content">
+                                    <div class="drop-zone-icon">📁</div>
+                                    <div class="drop-zone-text">点击选择文件或拖拽到此处</div>
+                                    <div class="drop-zone-hint">支持 PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, ZIP, RAR 等格式</div>
+                                </div>
+                            </div>
+                            
+                            <!-- 文件信息显示 -->
+                            <div class="file-info" id="fileInfo">
+                                <div class="file-details">
+                                    <div class="file-icon" id="fileIcon">📄</div>
+                                    <div class="file-meta">
+                                        <div class="file-name" id="fileName"></div>
+                                        <div class="file-size" id="fileSize"></div>
+                                    </div>
+                                    <button type="button" class="remove-file" onclick="removeFile()">🗑️</button>
+                                </div>
+                            </div>
+                            
+                            <!-- 上传进度 -->
+                            <div class="upload-progress" id="uploadProgress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill"></div>
+                                </div>
+                                <div class="progress-text" id="progressText">准备上传...</div>
+                            </div>
+                        </div>
+                        
+                        <!-- 提交按钮 -->
+                        <div class="form-actions">
+                            <button type="button" onclick="window.history.back()" class="btn btn-secondary">取消</button>
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                <span id="submitText">🚀 开始上传</span>
+                                <div class="loading" id="submitLoading" style="display: none;"></div>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- 上传提示 -->
+                <div class="upload-tips fade-in delay-2">
+                    <div class="tips-title">
+                        <span>💡</span>
+                        <span>上传提示</span>
+                    </div>
+                    <ul class="tips-list">
+                        <li>文件大小不超过 50MB</li>
+                        <li>支持常见的文档、表格、演示文稿格式</li>
+                        <li>建议使用有意义的文件名</li>
+                        <li>上传前请确认团队ID和课程设计ID正确</li>
+                        <li>支持拖拽上传，操作更便捷</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script th:src="@{/js/app.js}"></script>
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const uploadProgress = document.getElementById('uploadProgress');
+        
+        // 文件图标映射
+        const fileIcons = {
+            'pdf': '📄',
+            'doc': '📝', 'docx': '📝',
+            'xls': '📊', 'xlsx': '📊',
+            'ppt': '📽️', 'pptx': '📽️',
+            'txt': '📃',
+            'zip': '🗜️', 'rar': '🗜️', '7z': '🗜️',
+            'jpg': '🖼️', 'jpeg': '🖼️', 'png': '🖼️', 'gif': '🖼️'
+        };
+        
+        // 拖拽事件
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight(e) {
+            dropZone.classList.add('dragover');
+        }
+        
+        function unhighlight(e) {
+            dropZone.classList.remove('dragover');
+        }
+        
+        dropZone.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        }
+        
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (file) {
+                displayFileInfo(file);
+                dropZone.classList.add('has-file');
+            }
+        }
+        
+        function displayFileInfo(file) {
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const fileIcon = document.getElementById('fileIcon');
+            
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            
+            const extension = file.name.split('.').pop().toLowerCase();
+            fileIcon.textContent = fileIcons[extension] || '📄';
+            
+            fileInfo.classList.add('show');
+        }
+        
+        function removeFile() {
+            fileInput.value = '';
+            fileInfo.classList.remove('show');
+            dropZone.classList.remove('has-file');
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        async function handleUpload(event) {
+            event.preventDefault();
+            
+            const teamId = document.getElementById('teamId').value;
+            const cdId = document.getElementById('cdId').value;
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showNotification('请选择文件', 'error');
+                return false;
+            }
+            
+            if (!teamId || !cdId) {
+                showNotification('请填写团队ID和课程设计ID', 'error');
+                return false;
+            }
+            
+            // 显示上传进度
+            const submitBtn = document.getElementById('submitBtn');
+            const submitText = document.getElementById('submitText');
+            const submitLoading = document.getElementById('submitLoading');
+            
+            submitBtn.disabled = true;
+            submitText.style.display = 'none';
+            submitLoading.style.display = 'inline-block';
+            uploadProgress.style.display = 'block';
+            
+            try {
+                const formData = new FormData();
+                formData.append('teamId', teamId);
+                formData.append('cdId', cdId);
+                formData.append('file', file);
+                
+                // 模拟上传进度
+                simulateProgress();
+                
+                const response = await fetch('/admin/file-submit/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('progressText').textContent = '上传完成！';
+                    document.getElementById('progressFill').style.width = '100%';
+                    showNotification('文件上传成功！', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/admin/file-submit/list';
+                    }, 1500);
+                } else {
+                    throw new Error(result.message || '上传失败');
+                }
+                
+            } catch (error) {
+                console.error('Upload error:', error);
+                showNotification('上传失败：' + error.message, 'error');
+                resetUploadState();
+            }
+            
+            return false;
+        }
+        
+        function simulateProgress() {
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            let progress = 0;
+            
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress > 90) progress = 90;
+                
+                progressFill.style.width = progress + '%';
+                progressText.textContent = `上传中... ${Math.round(progress)}%`;
+                
+                if (progress >= 90) {
+                    clearInterval(interval);
+                }
+            }, 200);
+        }
+        
+        function resetUploadState() {
+            const submitBtn = document.getElementById('submitBtn');
+            const submitText = document.getElementById('submitText');
+            const submitLoading = document.getElementById('submitLoading');
+            
+            submitBtn.disabled = false;
+            submitText.style.display = 'inline';
+            submitLoading.style.display = 'none';
+            uploadProgress.style.display = 'none';
+            
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('progressText').textContent = '准备上传...';
+        }
+    </script>
+</body>
+</html>

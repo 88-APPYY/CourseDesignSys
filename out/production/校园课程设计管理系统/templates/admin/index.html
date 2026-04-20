@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - 校园课程设计管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <style>
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-2xl);
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-stats {
+                grid-template-columns: repeat(2, 1fr);
+                gap: var(--spacing-md);
+            }
+            
+            .stat-card {
+                padding: var(--spacing-lg);
+            }
+            
+            .stat-number {
+                font-size: 2rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .dashboard-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .stat-card {
+            background: var(--bg-primary);
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all var(--transition-fast);
+        }
+        
+        .stat-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary-color);
+        }
+        
+        .stat-card.stat-primary::before {
+            background: var(--primary-color);
+        }
+        
+        .stat-card.stat-primary .stat-number {
+            color: var(--primary-color);
+        }
+        
+        .stat-card.stat-success::before {
+            background: var(--success-color);
+        }
+        
+        .stat-card.stat-success .stat-number {
+            color: var(--success-color);
+        }
+        
+        .stat-card.stat-warning::before {
+            background: var(--warning-color);
+        }
+        
+        .stat-card.stat-warning .stat-number {
+            color: var(--warning-color);
+        }
+        
+        .stat-card.stat-info::before {
+            background: var(--info-color);
+        }
+        
+        .stat-card.stat-info .stat-number {
+            color: var(--info-color);
+        }
+        
+        .stat-card.stat-secondary::before {
+            background: var(--secondary-color);
+        }
+        
+        .stat-card.stat-secondary .stat-number {
+            color: var(--secondary-color);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .stat-label {
+            color: var(--gray-600);
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-detail {
+            color: var(--gray-500);
+            font-size: 0.75rem;
+            font-weight: 400;
+        }
+        
+        .welcome-section {
+            background: var(--bg-primary);
+            padding: var(--spacing-2xl);
+            border-radius: var(--radius-lg);
+            margin-bottom: var(--spacing-2xl);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 移除闪光效果 */
+        
+        .welcome-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .welcome-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .welcome-subtitle {
+            color: var(--gray-600);
+            font-size: 1rem;
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: var(--spacing-md);
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .menu-section {
+            margin-bottom: var(--spacing-2xl);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: var(--spacing-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+        
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 2rem;
+            background: var(--primary-color);
+            border-radius: 2px;
+        }
+        
+        .menu-card {
+            position: relative;
+        }
+        
+        /* 移除图标样式 */
+        
+        .menu-card .card-stats {
+            position: absolute;
+            top: var(--spacing-md);
+            right: var(--spacing-md);
+            background: var(--gray-100);
+            color: var(--primary-color);
+            padding: 0.25rem 0.5rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-transition">
+        <div class="header">
+            <div class="header-content">
+                <h1>校园课程设计管理系统</h1>
+                <div class="user-info">
+                    <span>欢迎回来，<strong th:text="${admin.realName}">管理员</strong></span>
+                    <a th:href="@{/admin/logout}">退出登录</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="container">
+            <!-- 欢迎区域 -->
+            <div class="welcome-section">
+                <div class="welcome-content">
+                    <h2 class="welcome-title">欢迎使用管理系统</h2>
+                    <p class="welcome-subtitle">高效管理课程设计，让教学更简单</p>
+                    <div class="quick-actions">
+                        <a th:href="@{/admin/file-submit/list}" class="btn btn-primary">查看文件提交</a>
+                        <a th:href="@{/admin/student/list}" class="btn btn-secondary">管理学生</a>
+                        <a th:href="@{/admin/course-design/list}" class="btn btn-info">课题管理</a>
+                        <button onclick="refreshStatistics()" class="btn btn-success">刷新数据</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 统计卡片 -->
+            <div class="dashboard-stats">
+                <div class="stat-card stat-primary">
+                    <div class="stat-number" th:text="${statistics.studentCount}">0</div>
+                    <div class="stat-label">注册学生</div>
+                    <div class="stat-detail" th:text="'活跃: ' + ${statistics.activeStudentCount}">活跃: 0</div>
+                </div>
+                <div class="stat-card stat-info">
+                    <div class="stat-number" th:text="${statistics.teacherCount}">0</div>
+                    <div class="stat-label">注册教师</div>
+                    <div class="stat-detail" th:text="'活跃: ' + ${statistics.activeTeacherCount}">活跃: 0</div>
+                </div>
+                <div class="stat-card stat-success">
+                    <div class="stat-number" th:text="${statistics.courseDesignCount}">0</div>
+                    <div class="stat-label">课程设计</div>
+                    <div class="stat-detail" th:text="'开放: ' + ${statistics.openCourseDesignCount}">开放: 0</div>
+                </div>
+                <div class="stat-card stat-warning">
+                    <div class="stat-number" th:text="${statistics.fileSubmitCount}">0</div>
+                    <div class="stat-label">文件提交</div>
+                    <div class="stat-detail" th:text="'待审核: ' + ${statistics.pendingAuditCount}">待审核: 0</div>
+                </div>
+                <div class="stat-card stat-secondary">
+                    <div class="stat-number" th:text="${statistics.teamCount}">0</div>
+                    <div class="stat-label">学生小组</div>
+                    <div class="stat-detail" th:text="'活跃: ' + ${statistics.activeTeamCount}">活跃: 0</div>
+                </div>
+                <div class="stat-card stat-primary">
+                    <div class="stat-number" th:text="${statistics.teamMemberCount}">0</div>
+                    <div class="stat-label">小组成员</div>
+                    <div class="stat-detail" th:text="'管理员: ' + ${statistics.adminCount}">管理员: 0</div>
+                </div>
+            </div>
+            
+            <!-- 用户管理 -->
+            <div class="menu-section">
+                <h3 class="section-title">用户管理</h3>
+                <div class="menu-grid">
+                    <a th:href="@{/admin/admin/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.adminCount}">0</span>
+                        <h2>管理员管理</h2>
+                        <p>管理系统管理员账号，分配权限和角色</p>
+                    </a>
+                    <a th:href="@{/admin/student/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.studentCount}">0</span>
+                        <h2>学生管理</h2>
+                        <p>管理学生信息，查看学习进度和成绩</p>
+                    </a>
+                    <a th:href="@{/admin/teacher/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.teacherCount}">0</span>
+                        <h2>教师管理</h2>
+                        <p>管理教师信息，分配课程和班级</p>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 课程管理 -->
+            <div class="menu-section">
+                <h3 class="section-title">课程管理</h3>
+                <div class="menu-grid">
+                    <a th:href="@{/admin/course-design/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.courseDesignCount}">0</span>
+                        <h2>课程设计课题</h2>
+                        <p>管理课程设计课题，设置要求和评分标准</p>
+                    </a>
+                    <a th:href="@{/admin/selection/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.openCourseDesignCount}">0</span>
+                        <h2>学生选题管理</h2>
+                        <p>管理学生选题记录，监控选题进度</p>
+                    </a>
+                    <a th:href="@{/admin/team/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.teamCount}">0</span>
+                        <h2>小组管理</h2>
+                        <p>管理学生小组，分配任务和协作</p>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 系统管理 -->
+            <div class="menu-section">
+                <h3 class="section-title">系统管理</h3>
+                <div class="menu-grid">
+                    <a th:href="@{/admin/file-submit/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.fileSubmitCount}">0</span>
+                        <h2>文件提交管理</h2>
+                        <p>查看和审核课程设计文档，管理文件版本</p>
+                    </a>
+                    <a th:href="@{/admin/register-request/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.pendingAuditCount}">0</span>
+                        <h2>待审核文件</h2>
+                        <p>审核待处理的文件提交，确保质量标准</p>
+                    </a>
+                    <a th:href="@{/admin/team-member/list}" class="menu-card">
+                        <span class="card-stats" th:text="${statistics.teamMemberCount}">0</span>
+                        <h2>成员管理</h2>
+                        <p>管理小组成员，调整团队结构</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script th:src="@{/js/app.js}"></script>
+    <script>
+        // 刷新统计数据
+        function refreshStatistics() {
+            showNotification('正在刷新统计数据...', 'info');
+            
+            fetchWithLoading('/admin/api/statistics')
+                .then(data => {
+                    if (data.success) {
+                        updateStatistics(data.data);
+                        showNotification('统计数据已更新', 'success');
+                    } else {
+                        showNotification('刷新失败: ' + data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showNotification('刷新失败: 网络错误', 'error');
+                });
+        }
+        
+        // 更新统计数据显示
+        function updateStatistics(stats) {
+            const statCards = document.querySelectorAll('.stat-card');
+            
+            // 更新统计卡片
+            if (statCards[0]) {
+                statCards[0].querySelector('.stat-number').textContent = stats.studentCount || 0;
+                statCards[0].querySelector('.stat-detail').textContent = '活跃: ' + (stats.activeStudentCount || 0);
+            }
+            if (statCards[1]) {
+                statCards[1].querySelector('.stat-number').textContent = stats.teacherCount || 0;
+                statCards[1].querySelector('.stat-detail').textContent = '活跃: ' + (stats.activeTeacherCount || 0);
+            }
+            if (statCards[2]) {
+                statCards[2].querySelector('.stat-number').textContent = stats.courseDesignCount || 0;
+                statCards[2].querySelector('.stat-detail').textContent = '开放: ' + (stats.openCourseDesignCount || 0);
+            }
+            if (statCards[3]) {
+                statCards[3].querySelector('.stat-number').textContent = stats.fileSubmitCount || 0;
+                statCards[3].querySelector('.stat-detail').textContent = '待审核: ' + (stats.pendingAuditCount || 0);
+            }
+            if (statCards[4]) {
+                statCards[4].querySelector('.stat-number').textContent = stats.teamCount || 0;
+                statCards[4].querySelector('.stat-detail').textContent = '活跃: ' + (stats.activeTeamCount || 0);
+            }
+            if (statCards[5]) {
+                statCards[5].querySelector('.stat-number').textContent = stats.teamMemberCount || 0;
+                statCards[5].querySelector('.stat-detail').textContent = '管理员: ' + (stats.adminCount || 0);
+            }
+            
+            // 更新菜单卡片统计
+            updateMenuCardStats(stats);
+        }
+        
+        // 更新菜单卡片统计
+        function updateMenuCardStats(stats) {
+            const menuCards = document.querySelectorAll('.menu-card .card-stats');
+            
+            // 用户管理部分
+            if (menuCards[0]) menuCards[0].textContent = stats.adminCount || 0;
+            if (menuCards[1]) menuCards[1].textContent = stats.studentCount || 0;
+            if (menuCards[2]) menuCards[2].textContent = stats.teacherCount || 0;
+            
+            // 课程管理部分
+            if (menuCards[3]) menuCards[3].textContent = stats.courseDesignCount || 0;
+            if (menuCards[4]) menuCards[4].textContent = stats.openCourseDesignCount || 0;
+            if (menuCards[5]) menuCards[5].textContent = stats.teamCount || 0;
+            
+            // 系统管理部分
+            if (menuCards[6]) menuCards[6].textContent = stats.fileSubmitCount || 0;
+            if (menuCards[7]) menuCards[7].textContent = stats.pendingAuditCount || 0;
+            if (menuCards[8]) menuCards[8].textContent = stats.teamMemberCount || 0;
+        }
+        
+        // 页面加载完成后，每30秒自动刷新一次统计数据
+        document.addEventListener('DOMContentLoaded', function() {
+            setInterval(refreshStatistics, 30000); // 30秒刷新一次
+        });
+    </script>
+</body>
+</html>
