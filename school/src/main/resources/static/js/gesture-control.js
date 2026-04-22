@@ -19,6 +19,9 @@ class GestureController {
         this.gestureHistory = [];
         this.activeGesture = 'NONE';
         this.lastFrameTs = 0;
+        this.handPresent = false;
+        this.warmupFrames = 0;
+        this.requiredWarmupFrames = 15;
         
         // 配置
         this.config = {
@@ -56,7 +59,28 @@ class GestureController {
     }
 
     initUI() {
-        // 创建主容器
+        // 创建内容容器，用于缩放（不影响手势监控器）
+        this.contentWrapper = document.createElement('div');
+        this.contentWrapper.id = 'gesture-content-wrapper';
+        // 使用 top left 作为变换原点，配合 width 调整来实现正确的滚动
+        this.contentWrapper.style.transformOrigin = 'top left';
+        this.contentWrapper.style.width = '100%';
+        this.contentWrapper.style.minHeight = '100%';
+        this.contentWrapper.style.boxSizing = 'border-box';
+        
+        // 将 body 中现有的所有子元素移动到内容容器中
+        while (document.body.firstChild) {
+            this.contentWrapper.appendChild(document.body.firstChild);
+        }
+        
+        // 将内容容器添加回 body
+        document.body.appendChild(this.contentWrapper);
+        
+        // 确保 body 允许内容滚动
+        document.body.style.overflow = 'auto';
+        document.body.style.minHeight = '100vh';
+        
+        // 创建主容器（手势监控器）
         const container = document.createElement('div');
         container.className = 'gesture-monitor-container';
         
@@ -230,10 +254,26 @@ class GestureController {
             // 绘制骨骼
             this.drawSkeleton(landmarks, w, h);
             
-            // 处理手势逻辑
-            this.processGestures(landmarks, dt);
+            // 预热期处理：手部刚出现时，等待几帧让检测稳定
+            if (!this.handPresent) {
+                this.handPresent = true;
+                this.warmupFrames = 0;
+                this.updateStatus("检测中...", "#ffaa00");
+            }
+            
+            if (this.warmupFrames < this.requiredWarmupFrames) {
+                this.warmupFrames++;
+                // 预热期内不进行手势判定
+                this.activeGesture = 'NONE';
+            } else {
+                // 预热期结束后，正常处理手势逻辑
+                this.processGestures(landmarks, dt);
+            }
             
         } else {
+            // 手部消失，重置所有状态
+            this.handPresent = false;
+            this.warmupFrames = 0;
             this.updateStatus("待机", "#ffffff");
             this.gestureHistory.length = 0;
             this.activeGesture = 'NONE';
@@ -355,7 +395,18 @@ class GestureController {
         this.zoomLevel += diff * alpha;
         this.zoomLevel = Math.max(this.config.minZoom, Math.min(this.config.maxZoom, this.zoomLevel));
 
-        document.body.style.zoom = this.zoomLevel.toFixed(3);
+        // 使用 transform: scale() 替代非标准的 zoom 属性
+        // 这样不会影响 CSS Grid、Flexbox 等布局计算
+        if (this.contentWrapper) {
+            this.contentWrapper.style.transform = `scale(${this.zoomLevel})`;
+            // 调整容器宽度以补偿缩放，确保滚动条正确工作
+            // 当缩放比例不是 1 时，需要调整宽度以便滚动能正确反映内容大小
+            if (this.zoomLevel !== 1) {
+                this.contentWrapper.style.width = `${100 * this.zoomLevel}%`;
+            } else {
+                this.contentWrapper.style.width = '100%';
+            }
+        }
 
         if (this.zoomEl) {
             this.zoomEl.textContent = `${Math.round(this.zoomLevel * 100)}%`;
