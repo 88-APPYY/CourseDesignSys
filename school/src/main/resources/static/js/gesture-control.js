@@ -24,10 +24,10 @@ class GestureController {
         this.config = {
             minZoom: 0.5,
             maxZoom: 3.0,
-            zoomRate: 0.55,
+            zoomRate: 0.25,
             zoomEasing: 14,
             stableWindow: 12,
-            stableThreshold: 0.8
+            stableThreshold: 0.75
         };
 
         // 骨骼连接定义
@@ -289,8 +289,8 @@ class GestureController {
 
             sumTipToPalm += tipToPalm;
 
-            if (tipToPalm > 1.45 && tipToWrist > 2.05 && tipToMcp > 1.25) openVotes++;
-            if (tipToPalm < 0.95 && tipToWrist < 1.55 && tipToMcp < 0.95) fistVotes++;
+            if (tipToPalm > 1.2 && tipToWrist > 1.8 && tipToMcp > 1.0) openVotes++;
+            if (tipToPalm < 1.05 && tipToWrist < 1.7 && tipToMcp < 1.1) fistVotes++;
         }
 
         const avgTipToPalm = sumTipToPalm / tipIds.length;
@@ -298,16 +298,16 @@ class GestureController {
         const thumbSpread = dist(landmarks[4], landmarks[8]) / scale;
 
         const openLikely =
-            openVotes >= 3 &&
-            avgTipToPalm > 1.55 &&
-            spread > 1.45 &&
-            thumbSpread > 0.75;
+            openVotes >= 2 &&
+            avgTipToPalm > 1.35 &&
+            spread > 1.25 &&
+            thumbSpread > 0.55;
 
         const fistLikely =
-            fistVotes >= 3 &&
-            avgTipToPalm < 1.05 &&
-            spread < 1.12 &&
-            thumbSpread < 0.6;
+            fistVotes >= 2 &&
+            avgTipToPalm < 1.15 &&
+            spread < 1.25 &&
+            thumbSpread < 0.75;
 
         if (openLikely && !fistLikely) return 'OPEN';
         if (fistLikely && !openLikely) return 'FIST';
